@@ -1,0 +1,24 @@
+{
+  "name": "dernier",
+  "version": "1.0.0",
+  "description": "JS implementation of the Dernier card game",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/azzlabs/dernier-js.git"
+  },
+  "keywords": [
+    "dernier",
+    "card",
+    "game"
+  ],
+  "author": "azzlabs",
+  "license": "ISC",
+  "bugs": {
+    "url": "https://github.com/azzlabs/dernier-js/issues"
+  },
+  "homepage": "https://github.com/azzlabs/dernier-js#readme"
+}
