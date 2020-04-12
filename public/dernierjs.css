@@ -1,0 +1,155 @@
+* {
+    box-sizing: border-box;
+}
+body {
+    background-color: #100e17;
+    font-family: 'Open Sans', sans-serif;
+    color: #fff;
+}
+a {
+    color: #ffffff;
+}
+a:hover {
+    color: #b1aeb8;
+}
+.btn {
+    display: inline-block;
+    font-weight: 400;
+    text-align: center;
+    white-space: nowrap;
+    vertical-align: middle;
+    -webkit-user-select: none;
+    -moz-user-select: none;
+    -ms-user-select: none;
+    user-select: none;
+    padding: 12px 20px;
+    line-height: 1.5;
+    border-radius: .25rem;
+    cursor: pointer;
+    -webkit-appearance: button;
+    color: #fff;
+    background-color: #100e17;
+    border: 1px solid #100e17;
+    box-shadow: 0 0 2rem rgba(16, 14, 23, 0.746);
+    text-decoration: none;
+}
+.btn:hover {
+    background-color: #211e2e;
+}
+.main_title {
+    text-align: center;
+    font-size: 40px;
+}
+.join_game {
+    width: 350px;
+    margin: 0 auto;
+    background-color: #17141d;
+    box-shadow: -1rem 0 3rem #000;
+    border-radius: 42px;
+    min-height: 600px;
+    text-align: center;
+    padding: 20px;
+}
+.join_game h2 {
+    margin-bottom: 0;
+}
+.join_game .catchphrase {
+    margin-top: 5px;
+    font-style: italic;
+    color: #b1aeb8;
+    margin-bottom: 50px;
+}
+.cards-container {
+    display: flex;
+    position: absolute;
+    height: 400px;
+    width: 1200px;
+    top: 60px;
+    left: calc(50% - 600px);
+    display: flex;
+    /*overflow-x: scroll;*/
+    padding: 30px;
+}
+.card {
+    background-color: #000000;
+    color: #000000;
+    height: 362px;
+    width: 242px;
+    border: 20px solid #fff;
+    border-radius: 42px;
+    box-shadow: -1rem 0 3rem #000;
+    transition: 0.4s ease-out;
+    position: relative;
+    left: 0px;
+}
+.card:not(:first-child) {
+    margin-left: -140px;
+}
+.card:hover {
+    transform: translateY(-20px);
+    /*z-index: 9999999;*/
+    transition: 0.4s ease-out;
+}
+.card:hover ~ .card {
+    position: relative;
+    left: 160px;
+    transition: 0.4s ease-out;
+}
+.card .inner{
+    margin: 0;
+    width: 202px;
+    height: 202px;
+    border-radius: 75% 25%;
+    background:#ffffff;
+}
+.card .mark {
+    text-align: center;
+    padding: 10px;
+    font-weight: 800;
+    font-size: 134px;
+}
+.white-mark {
+    width: 100%;
+    height: 60px;
+    font-size: 40px;
+    padding: 0 15px;
+    font-weight: 800;
+    color: #ffffff;
+}
+.white-mark.bottom {
+    transform: rotate(-180deg);
+}
+.card.red { background-color: #ff5555; color: #ff5555; }
+.card.blue { background-color: #5555ff; color: #5555ff; }
+.card.green { background-color: #55aa55; color: #55aa55; }
+.card.yellow { background-color: #ffaa00; color: #ffaa00; }
+
+/* Forms */
+input[type=text], input[type=email], input[type=password] {
+    width: 100%;
+    padding: 12px 16px;
+    border-radius: .25rem;
+    color: #fff;
+    background-color: #100e17;
+    border: 1px solid #100e17;
+    box-shadow: 0 0 2rem rgba(16, 14, 23, 0.746);
+    text-decoration: none;
+}
+button, input[type=button], input[type=submit] {
+    margin-top: 12px;
+    padding: 12px 16px;
+    border-radius: .25rem;
+    color: #fff;
+    background-color: #100e17;
+    border: 1px solid #100e17;
+    box-shadow: 0 0 2rem rgba(16, 14, 23, 0.746);
+    cursor: pointer;
+}
+input:hover {
+    background-color: #121019;
+}
+label {
+    display: block;
+    margin-top: 12px;
+    margin-bottom: 6px;
+}

@@ -3,41 +3,70 @@
 <head>
   <title>Dernier game</title>
   <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;700&display=swap" rel="stylesheet">
+  <link href="/public/dernierjs.css" rel="stylesheet">
+  <script src="https://code.jquery.com/jquery-1.11.1.js"></script>
   <style>
-    * { margin: 0; padding: 0; box-sizing: border-box; }
-    body { font: 13px Helvetica, Arial; }
-    form { background: #000; padding: 3px; bottom: 0; width: 100%; }
-    form input { border: 0; padding: 10px; width: 90%; margin-right: .5%; }
-    form button { width: 9%; background: rgb(130, 224, 255); border: none; padding: 10px; }
-    #messages { list-style-type: none; margin: 0; padding: 0; height: 400px; overflow-y: scroll; }
-    #messages li { padding: 5px 10px; }
-    #messages li:nth-child(odd) { background: #eee; }
+    .step_2 { display: none; }
   </style>
 </head>
 <body>
-  <h1>Hello</h1>
-  <!--canvas id="game-canvas"></canvas-->
-  <div style="height: 500px; width: 600px;">
-    <ul id="messages"></ul>
-    <form action="">
-      <input id="m" autocomplete="off" /><button>Send</button>
-    </form>
+  <h1 class="main_title">Dernier-JS</h1>
+  <div class="join_game">
+    <div class="step_1" id="welcome">
+      <h2>Welcome to Dernier-JS</h2>
+      <p class="catchphrase">Totally not a UNO ripoff</p>
+      <h3>Choose an option</h3>
+      <p><a href="javascript:showSection('newroom_form')" class="btn">Create a new room</a></p>
+      <p>or</p>
+      <p><a href="javascript:showSection('joinroom_form')" class="btn">Join a room</a></p>
+    </div>
+    <div class="step_2" id="newroom_form">
+      <h2>Create new room</h2>
+      <form>
+        <label>Choose a room name</label>
+        <input type="text" placeholder="Room name" name="room_name">
+        <label>Choose a room password</label>
+        <input type="text" placeholder="Room password" name="room_pw">
+        <label>Choose a username</label>
+        <input type="text" placeholder="Username" name="user_name">
+        <label>Choose a personal password</label>
+        <input type="text" placeholder="Secret password" name="user_pw">
+        <input type="submit" value="Create room">
+      </form>
+      <p><a href="javascript:welcomeCard()">&laquo; back</a></p>
+    </div>
+    <div class="step_2" id="joinroom_form">
+      <h2>Create new room</h2>
+      <form>
+        <label>Room name</label>
+        <input type="text" placeholder="Room name" name="room_name">
+        <label>Room password</label>
+        <input type="text" placeholder="Room password" name="room_pw">
+        <label>Username</label>
+        <input type="text" placeholder="Username" name="user_name">
+        <label>Personal password</label>
+        <input type="text" placeholder="Your password" name="user_pw">
+        <input type="submit" value="Create room">
+      </form>
+      <p><a href="javascript:welcomeCard()">&laquo; back</a></p>
+    </div>
   </div>
   <script src="/socket.io/socket.io.js"></script>
-  <script src="https://code.jquery.com/jquery-1.11.1.js"></script>
   <script>
-    $(function () {
-      var socket = io();
-      $('form').submit(function(e){
-        e.preventDefault(); // prevents page reloading
-        socket.emit('chat message', $('#m').val());
-        $('#m').val('');
-        return false;
+    function showSection(section) {
+      $('#welcome').fadeOut('1', function() {
+        $('#' + section).fadeIn();
       });
-      socket.on('chat message', function(msg){
-        $('#messages').append($('<li>').text(msg));
+    }
+    function welcomeCard(section) {
+      $('.step_2').fadeOut('1', function() {
+        setTimeout(function() { $('#welcome').fadeIn(); }, 800);
       });
-    });
+    }
+
+    var socket = io.connect();
+    socket.emit('create', 'room1');
   </script>
 </body>
 </html>
