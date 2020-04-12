@@ -2,9 +2,10 @@
   "name": "dernier",
   "version": "1.0.0",
   "description": "JS implementation of the Dernier card game",
-  "main": "index.js",
+  "main": "src/server/server.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "start": "node src/server/server.js"
   },
   "repository": {
     "type": "git",
@@ -17,6 +18,11 @@
   ],
   "author": "azzlabs",
   "license": "ISC",
+  "dependencies": {
+    "express": "^4.17.1",
+    "socket.io": "^2.3.0",
+    "socket.io-client": "^2.3.0"
+  },
   "bugs": {
     "url": "https://github.com/azzlabs/dernier-js/issues"
   },
