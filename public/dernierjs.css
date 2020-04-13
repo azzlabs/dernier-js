@@ -124,6 +124,26 @@ a:hover {
 .card.green { background-color: #55aa55; color: #55aa55; }
 .card.yellow { background-color: #ffaa00; color: #ffaa00; }
 
+.join_game > .step_2, .join_game > .step_3 {
+    display: none;
+}
+
+.btn.transparent {
+    background: none;
+    border: none;
+}
+.btn.transparent:hover {
+    background: #121019;
+}
+
+.msgbox {
+    font-weight: bold;
+}
+.msgbox.type-ok { color: #55aa55; }
+.msgbox.type-err { color: #ff5555; }
+.msgbox.type-warn { color: #ffaa00; }
+.msgbox.type-info { color: #5555ff; }
+
 /* Forms */
 input[type=text], input[type=email], input[type=password] {
     width: 100%;

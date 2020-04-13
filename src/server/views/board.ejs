@@ -1,0 +1,24 @@
+This is the board
+
+<div class="msgbox" id="txtMessage"></div>
+
+<script src="/socket.io/socket.io.js"></script>
+<script>
+    const socket = io.connect();
+
+    socket.on('connect', function() {
+        // Connected, let's sign-up for to receive messages for this room
+        socket.emit('room', { room: sessionStorage.getItem('room'), token: sessionStorage.getItem('token') }, function(err, data) {
+            if (err) {
+                $('#txtMessage').append('errore. sei stronzo.');
+            } else {
+                $('#txtMessage').append('Joined room ' + data.room);
+            }
+            
+        });
+
+        socket.on('game_update', function(data) {
+            console.log(data);
+        });
+    });
+</script>
