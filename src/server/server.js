@@ -38,26 +38,6 @@ app.get('/', function(req, res){
   res.render('template/main_template', { viewname: 'index', options: false });
 });
 
-// Listen for socket.io connections
-/*io.on('connection', function(socket){
-    console.log('a user connected');
-    socket.on('disconnect', function(){
-      console.log('user disconnected');
-    });
-
-    /*socket.on('chat message', function(msg){
-      console.log('message: ' + msg);
-      io.emit('chat message', msg);
-    });* /
-
-    socket.on('create', function(room) {
-      console.log(room);
-      socket.join(room);
-    });
-
-});*/
-// attach Socket.io to our HTTP server
-
 // handle incoming connections from clients
 io.sockets.on('connection', function(socket) {
     console.log('a user connected');
@@ -69,8 +49,6 @@ io.sockets.on('connection', function(socket) {
     // once a client has connected, we expect to get a ping from them saying what room they want to join
     socket.on('room', function(client_data, callback) {
       console.log(client_data);
-      //socket.join(client_data.room);
-      //callback(false, client_data.room);
 
       mongodb.connect(constants.database.url, { useNewUrlParser: true, useUnifiedTopology: true }, function(err, db) {
         console.log('Connected to mongodb');
@@ -78,10 +56,14 @@ io.sockets.on('connection', function(socket) {
 
         const dbo = db.db(constants.database.db_name);
         const dbo_rooms = dbo.collection('rooms');
-        dbo_rooms.findOne({ _id: new mongo.ObjectId(client_data.room), 'room_users.token': client_data.token }, function(err, db_room) {
+        var obj_id;
+        try {
+          obj_id = new mongo.ObjectId(client_data.room);
+        } catch (e) {
+          console.log('Cannot parse document id.', e.toString());
+        }
+        dbo_rooms.findOne({ _id: obj_id, 'room_users.token': client_data.token }, function(err, db_room) {
           if (err) throw err;
-
-          console.log(db_room);
 
           if (db_room) {
             socket.join(db_room._id);
@@ -105,8 +87,37 @@ io.sockets.on('connection', function(socket) {
 
           if (auth_data.action == 'joinroom') {
             if (db_room) {
-              callback(false, 'ok', 'Joining room');
-              db.close();
+              if (db_room.room_password == auth_data.room_pw) {
+                const found_user = db_room.room_users.find(x => x.username == auth_data.user_name);
+                // console.log(found_user);
+
+                if (found_user) {
+                  if (found_user.password == getHash(auth_data.user_pw + constants.pw_salts[0])) {
+                    callback({ room_id: db_room._id, token: found_user.token }, 'ok', 'Joining room');
+                  } else {
+                    callback(false, 'err', 'Wrong user password');
+                  }
+                  db.close();
+                } else {
+                  // Kill gabbo and close db
+                  const hashpw = getHash(auth_data.user_pw + constants.pw_salts[0]);
+                  const user_token = getHash(auth_data.room_name + db_room.room_users.length, 'md5');
+                  dbo_rooms.updateOne({ _id: new mongo.ObjectId(db_room._id) }, {
+                    $push: {
+                      room_users: {
+                        username: auth_data.user_name, password: hashpw, token: user_token, role: 'player', connected: false, stats: { won: 0 }
+                      }
+                    }
+                  }, function(err, doc) {
+                    if (err) console.log(err);
+                    callback({ room_id: db_room._id, token: user_token }, 'ok', 'User created. Joining room');
+                    db.close();
+                  });
+                }
+              } else {
+                callback(false, 'err', 'Wrong room password');
+                db.close();
+              }
             } else {
               callback(false, 'err', 'Room does not exist');
               db.close();
@@ -123,7 +134,7 @@ io.sockets.on('connection', function(socket) {
                 room_name: auth_data.room_name,
                 room_password: auth_data.room_pw,
                 room_users: [
-                  { username: auth_data.username, password: hashpw, token: user_token, role: 'master', connected: false, stats: { won: 0 } }
+                  { username: auth_data.user_name, password: hashpw, token: user_token, role: 'master', connected: false, stats: { won: 0 } }
                 ]
               }, function(err, doc) {
                 if (err) console.log(err);
@@ -138,7 +149,28 @@ io.sockets.on('connection', function(socket) {
 
     socket.on('message_out', function(msg) {
       console.log(msg);
-      io.sockets.in(msg.channel).emit('message_in', msg.msg);
+
+      mongodb.connect(constants.database.url, { useNewUrlParser: true, useUnifiedTopology: true }, function(err, db) {
+        console.log('Connected to mongodb');
+        if (err) throw err;
+
+        const dbo = db.db(constants.database.db_name);
+        const dbo_rooms = dbo.collection('rooms');
+        var obj_id;
+        try {
+          obj_id = new mongo.ObjectId(msg.auth.room);
+        } catch (e) {
+          console.log('Cannot parse document id.', e.toString());
+        }
+        dbo_rooms.findOne({ _id: obj_id, 'room_users.token': msg.auth.token }, function(err, db_room) {
+          if (err) throw err;
+
+          if (db_room) {
+            const user = db_room.room_users.find(x => x.token == msg.auth.token);
+            io.sockets.in(msg.auth.room).emit('message_in', user.username + ': ' + msg.msg);
+          }
+        });
+      });
     });
 });
 

@@ -2,13 +2,18 @@ This is the board
 
 <div class="msgbox" id="txtMessage"></div>
 
+<div class="join_game">
+    <input type="text" id="message" placeholder="Message"><button id="btnSend">Send</button>
+    <ul id="test" class="chatbox"></ul>
+</div>
+
 <script src="/socket.io/socket.io.js"></script>
 <script>
     const socket = io.connect();
-
+    const auth_data = { room: sessionStorage.getItem('room'), token: sessionStorage.getItem('token') };
     socket.on('connect', function() {
         // Connected, let's sign-up for to receive messages for this room
-        socket.emit('room', { room: sessionStorage.getItem('room'), token: sessionStorage.getItem('token') }, function(err, data) {
+        socket.emit('room', auth_data, function(err, data) {
             if (err) {
                 $('#txtMessage').append('errore. sei stronzo.');
             } else {
@@ -17,8 +22,13 @@ This is the board
             
         });
 
-        socket.on('game_update', function(data) {
+        socket.on('message_in', function(data) {
             console.log(data);
+            $('#test').append($('<li>').text(data));
+        });
+
+        $('#btnSend').click(function() {
+            socket.emit('message_out', { msg: $('#message').val(), auth: auth_data });
         });
     });
 </script>

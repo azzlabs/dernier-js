@@ -144,6 +144,17 @@ a:hover {
 .msgbox.type-warn { color: #ffaa00; }
 .msgbox.type-info { color: #5555ff; }
 
+.chatbox {
+    padding-left: 0;
+}
+.chatbox li {
+    list-style-type: none;
+    padding: 10px;
+}
+.chatbox li:nth-child(odd) {
+    background-color: #121019;
+}
+
 /* Forms */
 input[type=text], input[type=email], input[type=password] {
     width: 100%;
