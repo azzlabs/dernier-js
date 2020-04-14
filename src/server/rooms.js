@@ -1,0 +1,90 @@
+class Rooms {
+    constructor (helper_class, salts) {
+        this.db = helper_class;
+        this.salts = salts;
+        this.room_data = {};
+        this.user_data = {};
+    }
+
+    roomSetup(client_data, callback, on_success) {
+        const self = this;
+
+        this.db.findRoom({ _id: this.db.parseObjectId, 'room_users.token': client_data.token }, function(db_room) {
+            if (db_room) {
+                self.room_data = db_room;
+                self.user_data = db_room.room_users.find(x => x.token == client_data.token);
+
+                callback(false, { room: db_room.room_name });
+                on_success(db_room);
+            } else {
+                callback(true, false);
+            }
+        });
+    }
+
+    firstAuth(auth_data, callback) {
+        const self = this;
+
+        if (auth_data.action == 'joinroom') {
+            this.db.findRoom({ room_name: auth_data.room_name }, function(db_room) {
+                if (db_room) {
+                    if (db_room.room_password == auth_data.room_pw) {
+                        const found_user = db_room.room_users.find(x => x.username == auth_data.user_name);
+        
+                        if (found_user) {
+                            if (found_user.password == self.getHash(auth_data.user_pw + self.salts[0])) {
+                                callback({ room_id: db_room._id, token: found_user.token }, 'ok', 'Joining room');
+                            } else {
+                                callback(false, 'err', 'Wrong user password');
+                            }
+                        } else {
+                            const hashpw = self.getHash(auth_data.user_pw + self.salts[0]);
+                            const user_token = self.getHash(auth_data.room_name + db_room.room_users.length, 'md5');
+                            
+                            self.db.updateRoom({ _id: self.db.parseObjectId(db_room._id) }, {
+                                    $push: {
+                                        room_users: {
+                                            username: auth_data.user_name, password: hashpw, token: user_token, role: 'player', connected: false, stats: { won: 0 }
+                                        }
+                                    }
+                                }, function(doc) {
+                                    callback({ room_id: db_room._id, token: user_token }, 'ok', 'User created. Joining room');
+                                }
+                            );
+                        }
+                    } else {
+                        callback(false, 'err', 'Wrong room password');
+                    }
+                } else {
+
+                }
+            });
+        } else if (auth_data.action == 'newroom') {
+            this.db.findRoom({ room_name: auth_data.room_name }, function(db_room) {
+                if (db_room) {
+                    callback(false, 'err', 'Room already exists');
+                } else {
+                    const hashpw = self.getHash(auth_data.user_pw + self.salts[0]);
+                    const user_token = self.getHash(auth_data.room_name + '0', 'md5');
+
+                    self.db.insertRoom({
+                        room_name: auth_data.room_name,
+                        room_password: auth_data.room_pw,
+                        room_users: [
+                            { username: auth_data.user_name, password: hashpw, token: user_token, role: 'master', connected: false, stats: { won: 0 } }
+                        ]
+                    }, function(doc) {
+                        callback({ room_id: doc.insertedId, token: user_token }, 'ok', 'Created room');
+                    });
+                }
+            });
+        }
+    }
+
+    getHash(string, method = 'sha256') {
+        const crypto = require('crypto');
+        return crypto.createHash(method).update(string).digest('hex');
+    }
+}
+
+module.exports = Rooms;

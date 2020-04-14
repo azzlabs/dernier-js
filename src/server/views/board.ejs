@@ -1,34 +1,97 @@
-This is the board
+<pre class="consoleBox"><div class="msgbox" id="txtMessage"></div></pre>
 
-<div class="msgbox" id="txtMessage"></div>
-
-<div class="join_game">
+<div class="row">
+    <div class="col col-3">
+        &nbsp;
+    </div>
+    <div class="col col-6">
+        <div class="card-table">
+            <div class="card green" id="last_card">
+                <div class="white-mark top">1</div>
+                    <div class="inner">
+                        <div class="mark">1</div>
+                    </div>
+                <div class="white-mark bottom">1</div>
+            </div>
+            <div class="card black" id="btnDraw">
+                <div class="white-mark top"></div>
+                    <div class="inner">
+                        <div class="mark">D</div>
+                    </div>
+                <div class="white-mark bottom"></div>
+            </div>
+        </div>
+    </div>
+    <div class="col col-3">
+        &nbsp;
+    </div>
+</div>
+<div class="row">
+    <div class="col col-2">
+        &nbsp;
+    </div>
+    <div class="col col-8"><div class="cards-container" id="card_deck"></div></div>
+    <div class="col col-2"><!--button id="btnDraw">Draw card</button--></div>
+</div>
+<!--div class="join_game">
     <input type="text" id="message" placeholder="Message"><button id="btnSend">Send</button>
     <ul id="test" class="chatbox"></ul>
-</div>
+</div-->
 
 <script src="/socket.io/socket.io.js"></script>
 <script>
-    const socket = io.connect();
+    const socket = io.connect({
+        transports: ['websocket']
+    });
+
+    socket.on('reconnect_attempt', () => {
+        socket.io.opts.transports = ['polling', 'websocket'];
+    });
+
     const auth_data = { room: sessionStorage.getItem('room'), token: sessionStorage.getItem('token') };
     socket.on('connect', function() {
-        // Connected, let's sign-up for to receive messages for this room
-        socket.emit('room', auth_data, function(err, data) {
-            if (err) {
-                $('#txtMessage').append('errore. sei stronzo.');
-            } else {
-                $('#txtMessage').append('Joined room ' + data.room);
-            }
-            
-        });
-
-        socket.on('message_in', function(data) {
-            console.log(data);
-            $('#test').append($('<li>').text(data));
-        });
-
-        $('#btnSend').click(function() {
-            socket.emit('message_out', { msg: $('#message').val(), auth: auth_data });
-        });
+        
     });
+
+    // Connected, let's sign-up for to receive messages for this room
+    socket.emit('room', auth_data, function(err, data) {
+        if (err) {
+            pageLog('Errore generico');
+        } else {
+            pageLog('Joined room ' + data.room);
+        }
+    });
+
+    socket.on('message_in', function(data) {
+        pageLog(data);
+    });
+
+    socket.on('diconnect', function(data) {
+        socket.emit('user_left', myname);
+        pageLog('Disconnected form serever');
+    });
+
+    $('#btnSend').click(function() {
+        socket.emit('message_out', { msg: $('#message').val(), auth: auth_data });
+    });
+
+    function pageLog(string) {
+        $('#txtMessage').append(string + "\n");
+    }
+
+    var idc = 0;
+    $('#btnDraw').click(function() {
+        var colors = ['green', 'red', 'blue', 'yellow', 'black'];
+        addCard(colors[Math.floor(Math.random() * colors.length)], Math.floor(Math.random() * 10), idc++);
+    });
+
+    function addCard(color, type, id) {
+        $('#card_deck').append(`<div class="card ${color}" id="card_${id}">
+        <div class="white-mark top">${type}</div>
+            <div class="inner">
+                <div class="mark">${type}</div>
+            </div>
+            <div class="white-mark bottom">${type}</div>
+        </div>`);
+    }
 </script>
