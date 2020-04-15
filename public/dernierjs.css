@@ -69,8 +69,8 @@ a:hover {
     padding: 30px;
 }
 .card {
-    background-color: #000000;
-    color: #000000;
+    background-color: #17141d;
+    color: #17141d;
     height: 362px;
     width: 242px;
     border: 20px solid #fff;
@@ -131,6 +131,14 @@ a:hover {
 .card.blue { background-color: #5555ff; color: #5555ff; }
 .card.green { background-color: #55aa55; color: #55aa55; }
 .card.yellow { background-color: #ffaa00; color: #ffaa00; }
+.card.black { background-color: #000000; color: #000000; }
+.card.inactive {
+    border: none;
+    padding: 20px;
+}
+.card.inactive .inner {
+    background-color: #1a1721;
+}
 
 .card-table {
     width: 514px;
@@ -142,6 +150,10 @@ a:hover {
 .card-table .card:nth-child(2) {
     box-shadow: none;
     margin-left: 30px;
+    transition: 0.4s ease-out;
+}
+.card-table .card:nth-child(2):hover {
+    filter: brightness(80%);
 }
 
 .join_game > .step_2, .join_game > .step_3 {
