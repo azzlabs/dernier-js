@@ -2,16 +2,11 @@ const express = require('express');
 const socketio = require('socket.io');
 const dbHelper = require('./database_helper.js');
 const roomsHelper = require('./rooms.js');
-const constants = {
-  database: {
-    url: 'mongodb://localhost:27017/',
-    db_name: 'dernier-js'
-  },
-  pw_salts: ['lis3dfh4ail5hj', 'zf49085uuiwhfn', '9foshdnfahsd8d']
-}
+const gameHelper = require('./game.js');
+const constants = require('../shared/config.json');
 const db = new dbHelper(constants.database);
 const rooms = new roomsHelper(db, constants.pw_salts);
-// const Constants = require('../shared/constants');
+const game = new gameHelper(db, constants.pw_salts);
 
 // Setup an Express server
 const app = express();
@@ -41,16 +36,16 @@ app.get('/', function(req, res){
 io.sockets.on('connection', function(socket) {
     var cooldown = true;
     var room_data = {};
-    var user_data = {};
+    var user_index = -1;
 
     console.log('A user connected');
     
     socket.on('room', function(client_data, callback) {
       rooms.roomSetup(client_data, callback, function(room) {
         socket.join(room._id);
-        io.sockets.in(room._id).emit('message_in', rooms.user_data.username + ' joined the room');
         room_data = rooms.room_data;
-        user_data = rooms.user_data;
+        user_index = rooms.user_index;
+        io.sockets.in(room._id).emit('message_in', room_data.room_users[user_index].username + ' joined the room');
       });
     });
 
@@ -61,18 +56,58 @@ io.sockets.on('connection', function(socket) {
     socket.on('message_out', function(msg) {
       // console.log(msg);
 
+      if (user_index > -1)
       if (cooldown)
       db.findRoom({ _id: db.parseObjectId(msg.auth.room), 'room_users.token': msg.auth.token }, function(db_room) {
         if (db_room) {
-          cooldown = false;
-          setTimeout(function() { cooldown = true; }, 200);
+          setCooldown();
           const user = db_room.room_users.find(x => x.token == msg.auth.token);
           io.sockets.in(msg.auth.room).emit('message_in', user.username + ': ' + msg.msg);
         }
       });
     });
 
-    socket.on('disconnect', function() {
-      console.log('A user disconnected: ' + user_data.username);
+    socket.on('reset_board', function(data) {
+      if (cooldown) {
+        setCooldown();
+        if (user_index > -1)
+        game.resetBoard(room_data._id, function() {
+          io.sockets.in(data.auth.room).emit('board_update', { event: 'reset_room' });
+          io.sockets.in(data.auth.room).emit('message_in', '[' + room_data.room_users[user_index].username + '] Reset room');
+        })
+      }
     });
+
+    socket.on('use_card', function(data, callback) {
+      if (cooldown) {
+        setCooldown();
+        if (user_index > -1)
+        game.useCard(room_data._id, user_index, data.used_card_id, function(card_id, used_card) {
+          io.sockets.in(data.auth.room).emit('board_update', { event: 'card_used', used_card: used_card });
+          io.sockets.in(data.auth.room).emit('message_in', '[' + room_data.room_users[user_index].username + '] Card used');
+          callback();
+        });
+      }
+    });
+
+    socket.on('draw_card', function(data, callback) {
+      if (cooldown) {
+        setCooldown();
+        if (user_index > -1)
+        game.drawCard(room_data._id, user_index, function(drawn, drawn_card) {
+          if (drawn != -1) callback(drawn, drawn_card);
+          else io.sockets.in(data.auth.room).emit('board_update', { event: 'deck_empty' });
+          io.sockets.in(data.auth.room).emit('message_in', '[' + room_data.room_users[user_index].username + '] Card drawn');
+        });
+      }
+    });
+
+    socket.on('disconnect', function() {
+      console.log('A user disconnected' + (user_index > -1 ? ': ' + room_data.room_users[user_index].username : '.'));
+    });
+
+    function setCooldown() {
+      cooldown = false;
+      setTimeout(function() { cooldown = true; }, 100);
+    }
 });

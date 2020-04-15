@@ -3,18 +3,25 @@ class Rooms {
         this.db = helper_class;
         this.salts = salts;
         this.room_data = {};
-        this.user_data = {};
+        this.user_index = -1;
     }
 
     roomSetup(client_data, callback, on_success) {
         const self = this;
 
-        this.db.findRoom({ _id: this.db.parseObjectId, 'room_users.token': client_data.token }, function(db_room) {
+        this.db.findRoom({ _id: this.db.parseObjectId(client_data.room), 'room_users.token': client_data.token }, function(db_room) {
             if (db_room) {
                 self.room_data = db_room;
-                self.user_data = db_room.room_users.find(x => x.token == client_data.token);
+                self.user_index = db_room.room_users.findIndex(x => x.token == client_data.token);
 
-                callback(false, { room: db_room.room_name });
+                const cards = require('../shared/cards.json');
+                var deck = [];
+                if (db_room.room_users[self.user_index].cur_deck)
+                db_room.room_users[self.user_index].cur_deck.forEach(elem => {
+                    deck.push({ id: elem, type: cards[elem].type, color: cards[elem].color });
+                });
+
+                callback(false, { room: db_room.room_name, user_data: db_room.room_users[self.user_index], cur_deck: deck });
                 on_success(db_room);
             } else {
                 callback(true, false);

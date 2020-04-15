@@ -51,18 +51,18 @@ class dbHelper {
     mongoTransaction(callback) {
         const self = this;
 
-        this.MongoClient.connect(this.mongo_url, { useNewUrlParser: true, useUnifiedTopology: true }, function(err, res) {
-            if (err) throw err;
-
-            console.log('Connected to MongoDB');
-
-            try {
-                self.db_resource = res;
-                callback(res);
-            } catch(e) {
-                console.log(e.toString());
-            }
-        });
+        try {
+            this.MongoClient.connect(this.mongo_url, { useNewUrlParser: true, useUnifiedTopology: true }, function(err, res) {
+                if (err) {
+                    console.log('MongoDB error:', err);
+                } else {
+                    callback(res);
+                }
+                // console.log('Connected to MongoDB');
+            });
+        } catch (err) {
+            console.log('MongoDB error:', err.toString);
+        }
     }
 
     // Parse string into a MongoDB object id
