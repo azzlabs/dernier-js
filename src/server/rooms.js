@@ -6,6 +6,7 @@ class Rooms {
         this.user_index = -1;
     }
 
+    // Called on every room join attempt
     roomSetup(client_data, callback, on_success) {
         const self = this;
 
@@ -29,7 +30,8 @@ class Rooms {
         });
     }
 
-    firstAuth(auth_data, callback) {
+    // Called on every athentication attempt (login page)
+    firstAuth(auth_data, callback, on_newRoom) {
         const self = this;
 
         if (auth_data.action == 'joinroom') {
@@ -63,7 +65,7 @@ class Rooms {
                         callback(false, 'err', 'Wrong room password');
                     }
                 } else {
-
+                    callback(false, 'err', 'Room does not exist');
                 }
             });
         } else if (auth_data.action == 'newroom') {
@@ -81,6 +83,7 @@ class Rooms {
                             { username: auth_data.user_name, password: hashpw, token: user_token, role: 'master', connected: false, stats: { won: 0 } }
                         ]
                     }, function(doc) {
+                        on_newRoom(doc.insertedId);
                         callback({ room_id: doc.insertedId, token: user_token }, 'ok', 'Created room');
                     });
                 }

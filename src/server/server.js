@@ -50,7 +50,12 @@ io.sockets.on('connection', function(socket) {
     });
 
     socket.on('check_auth', function(auth_data, callback) {
-      rooms.firstAuth(auth_data, callback);
+      rooms.firstAuth(auth_data, callback, function(room_id) {
+        // Reset room on room creation
+        game.resetBoard(room_id, function() {
+          io.sockets.in(room_id).emit('board_update', { event: 'reset_room' });
+        });
+      });
     });
 
     socket.on('message_out', function(msg) {
