@@ -21,8 +21,10 @@ class Rooms {
                 db_room.room_users[self.user_index].cur_deck.forEach(elem => {
                     deck.push({ id: elem, type: cards[elem].type, color: cards[elem].color });
                 });
+                var last_card = -1;
+                if (db_room.deck_remaining != cards.length) last_card = cards[db_room.deck_history[db_room.deck_history.length - 1]];
 
-                callback(false, { room: db_room.room_name, user_data: db_room.room_users[self.user_index], cur_deck: deck });
+                callback(false, { room: db_room.room_name, user_data: db_room.room_users[self.user_index], cur_deck: deck, last_used_card: last_card });
                 on_success(db_room);
             } else {
                 callback(true, false);

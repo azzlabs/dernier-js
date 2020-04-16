@@ -53,6 +53,11 @@
             data.cur_deck.forEach(function(s) {
                 addCard(s.color, s.type, s.id);
             });
+            if (data.last_used_card != -1) {
+                $('#last_card > .white_mark').html(data.last_used_card.type);
+                $('#last_card .mark').html(data.last_used_card.type);
+                $('#last_card').attr('class', 'card ' + data.last_used_card.color);
+            }
         }
     });
 
@@ -78,8 +83,13 @@
     });
 
     socket.on('diconnect', function(data) {
+        pageLog('Disconnected');
         socket.emit('user_left', myname);
-        pageLog('Disconnected form serever');
+    });
+
+    socket.on('reconnect_error', (timeout) => {
+        pageLog('Connection lost - Please reload the page (F5)');
+        socket.close();
     });
 
     $('#btnSend').click(function() {

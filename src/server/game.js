@@ -34,7 +34,7 @@ class Game {
 
             if (found_card !== undefined) {
                 self.db.updateRoom({ _id: self.db.parseObjectId(room_id) }, 
-                { $pull: {[`room_users.${user_index}.cur_deck`]: found_card } }, function() {
+                { $pull: {[`room_users.${user_index}.cur_deck`]: found_card }, $push: { deck_history: found_card } }, function() {
                     callback(found_card, self.cards[found_card]);
                 });
             } else {
@@ -49,6 +49,7 @@ class Game {
         this.db.updateRoom({ _id: this.db.parseObjectId(room_id) }, { $set: { 
             deck_status: deck, 
             deck_remaining: deck.length,
+            deck_history: [],
             'room_users.$[].cur_deck': []
         } }, callback);
     }

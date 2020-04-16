@@ -100,9 +100,13 @@ io.sockets.on('connection', function(socket) {
         setCooldown();
         if (user_index > -1)
         game.drawCard(room_data._id, user_index, function(drawn, drawn_card) {
-          if (drawn != -1) callback(drawn, drawn_card);
-          else io.sockets.in(data.auth.room).emit('board_update', { event: 'deck_empty' });
-          io.sockets.in(data.auth.room).emit('message_in', '[' + room_data.room_users[user_index].username + '] Card drawn');
+          if (drawn != -1) {
+            callback(drawn, drawn_card);
+            io.sockets.in(data.auth.room).emit('message_in', '[' + room_data.room_users[user_index].username + '] Card drawn');
+          } else {
+            io.sockets.in(data.auth.room).emit('message_in', 'Deck is empty!');
+            io.sockets.in(data.auth.room).emit('board_update', { event: 'deck_empty' });
+          }
         });
       }
     });
