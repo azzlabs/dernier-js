@@ -12,6 +12,8 @@
 
 * {
     box-sizing: border-box;
+    scrollbar-color: rgba(255, 255, 255, 0.2) rgba(0, 0, 0, 0);
+    scrollbar-width: thin;
 }
 body {
     background-color: #100e17;
@@ -74,10 +76,14 @@ a:hover {
 }
 .cards-container {
     display: flex;
-    height: 400px;
+    align-items: center;
+    justify-content: center;
+    height: 420px;
     width: 100%;
-    /* overflow-x: hidden; */
-    padding: 30px;
+    overflow-x: scroll;
+    overflow-y: hidden;
+    padding: 60px;
+    padding-bottom: 30px;
 }
 .card {
     background-color: #17141d;
@@ -102,7 +108,7 @@ a:hover {
     position: relative;
     left: 0px;
 }
-.cards-container .card/*:not(:first-child)*/ {
+.cards-container .card:not(:first-child) {
     margin-left: -140px;
 }
 .cards-container .card:hover {
@@ -254,6 +260,10 @@ label {
     width: 20%;
     margin: 1em;
     color: #565361;
+    z-index: -999;
+}
+.consoleBox:hover {
+    color: #565361;
 }
 .consoleBox input {
     text-align: right;
@@ -273,12 +283,14 @@ label {
     box-shadow: -1rem 0 3rem #000;
     border-radius: 20px;
     height: 362px;
-    padding: 20px;
+    padding: 10px 10px 0;
 }
-.players {
-    margin: 0;
-    padding: 0;
-    list-style-type: none;
+.players-container {
+    width: 100%;
+    height: 100%;
+    padding: 10px;
+    overflow-y: scroll;
+    overflow-x: hidden;
 }
 .players .name {
     font-size: 1.5em;
@@ -294,19 +306,29 @@ label {
     margin-left: 20px;
 }
 .mini-cards > .mini-card {
-    width: 35px;
-    height: 45px;
+    width: 30px;
+    height: 38px;
     border-radius: 10px;
     background-color: #1a1721;
-    border: 5px solid #ffffff;
+    border: 4px solid #ffffff;
     box-shadow: 0 0 3em #000;
 }
 .mini-cards > .mini-card:not(:first-child) {
     margin-left: -20px;
 }
-.infos {
-    float: left;
+
+/* Custom scrollbar */
+::-webkit-scrollbar {
+	width: 8px;
+	height: 8px;
 }
-.players > li {
-    margin-bottom: 20px;
+::-webkit-scrollbar-track {
+	background-color: rgba(0, 0, 0, 0);
+}
+::-webkit-scrollbar-thumb {
+	border-radius: 5px;
+	background-color: rgba(255, 255, 255, 0.2);
+}
+::-webkit-scrollbar-thumb:hover {
+	background-color: rgba(119, 119, 119, 0.4);
 }

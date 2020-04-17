@@ -23,78 +23,21 @@
     </div>
     <div class="col col-3">
         <div class="panel">
-            <ul class="players">
-                <li>
-                    <div class="infos">
-                        <div class="name">Francesco</div>
-                        <div class="stats">6 vittorie</div>
-                    </div>
-                    <div class="mini-cards">
-                        <div class="mini-card"></div>
-                        <div class="mini-card"></div>
-                        <div class="mini-card"></div>
-                        <div class="mini-card"></div>
-                        <div class="mini-card"></div>
-                        <div class="mini-card"></div>
-                        <div class="mini-card"></div>
-                    </div>
-                </li>
-                <li>
-                    <div class="infos">
-                        <div class="name">Francesco</div>
-                        <div class="stats">6 vittorie</div>
-                    </div>
-                    <div class="mini-cards">
-                        <div class="mini-card"></div>
-                        <div class="mini-card"></div>
-                        <div class="mini-card"></div>
-                        <div class="mini-card"></div>
-                        <div class="mini-card"></div>
-                        <div class="mini-card"></div>
-                    </div>
-                </li>
-                <li>
-                    <div class="infos">
-                        <div class="name">Francesco</div>
-                        <div class="stats">6 vittorie</div>
-                    </div>
-                    <div class="mini-cards">
-                        <div class="mini-card"></div>
-                        <div class="mini-card"></div>
-                        <div class="mini-card"></div>
-                    </div>
-                </li>
-                <li>
-                    <div class="infos">
-                        <div class="name">Francesco</div>
-                        <div class="stats">6 vittorie</div>
-                    </div>
-                    <div class="mini-cards">
-                        <div class="mini-card"></div>
-                        <div class="mini-card"></div>
-                        <div class="mini-card"></div>
-                        <div class="mini-card"></div>
-                        <div class="mini-card"></div>
-                        <div class="mini-card"></div>
-                        <div class="mini-card"></div>
-                        <div class="mini-card"></div>
-                    </div>
-                </li>
-            </ul>
+            <div class="players-container">
+            <table class="players" id="playersStats"></table>
+            </div>
         </div>
     </div>
 </div>
 <div class="row">
-    <div class="col col-1">
-        &nbsp;
+    <div class="cards-row">
+        <div class="cards-container" id="card_deck"></div>
     </div>
-    <div class="col col-10"><div class="cards-container" id="card_deck"></div></div>
-    <div class="col col-1">
-        <div class="consoleBox">
-            <pre id="txtMessage"></pre>
-            <form id="chatForm"><input type="text" placeholder="chat" autocomplete="off" id="chatBox"></form>
-        </div>
-    </div>
+</div>
+
+<div class="consoleBox">
+    <pre id="txtMessage"></pre>
+    <form id="chatForm"><input type="text" placeholder="chat" autocomplete="off" id="chatBox"></form>
 </div>
 
 <script src="/socket.io/socket.io.js"></script>
@@ -111,6 +54,18 @@
             pageLog('Joined room ' + data.room);
             data.cur_deck.forEach(function(s) {
                 addCard(s.color, s.type, s.id);
+            });
+            data.players.forEach(function(p) {
+                console.log(p);
+                var cards = '';
+                for (var i = 0; i < p.cards; i++) cards += '<div class="mini-card"></div>';
+                $('#playersStats').append(`<tr>
+                    <td class="infos">
+                        <div class="name">${p.player_name}</div>
+                        <div class="stats">${p.stats.won} won</div>
+                    </td>
+                    <td class="mini-cards" id="${p.player_name}_cardList">${cards}</td>
+                </tr>`);
             });
             if (data.last_used_card != -1) {
                 $('#last_card > .white_mark').html(data.last_used_card.type);
@@ -132,11 +87,25 @@
                 $('#last_card').animate({ deg: Math.floor(Math.random() * 6) - 3 }, {
                     duration: 200, step: function(now) { $(this).css({ transform: 'rotate(' + now + 'deg)' }); }
                 });
+                $('#' + data.action_by + '_cardList > .mini-card:last-child').remove();
+                break;
+            case 'card_drawn':
+                $('#' + data.action_by + '_cardList').append('<div class="mini-card"></div>');
+                break;
+            case 'player_join':
+                $('#playersStats').append(`<tr>
+                    <td class="infos">
+                        <div class="name">${data.player.player_name}</div>
+                        <div class="stats">${data.player.stats.won} won</div>
+                    </td>
+                    <td class="mini-cards" id="${data.player.player_name}_cardList"></td>
+                </tr>`);
                 break;
             case 'reset_room':
                 $('#last_card').attr('class', 'card inactive');
                 $('#btnDraw').attr('class', 'card');
                 $('#card_deck').html('');
+                $('.mini-cards').html('');
                 break;
             case 'deck_empty':
                 $('#btnDraw').attr('class', 'card inactive');

@@ -55,6 +55,8 @@ io.sockets.on('connection', function(socket) {
         game.resetBoard(room_id, function() {
           io.sockets.in(room_id).emit('board_update', { event: 'reset_room' });
         });
+      }, function(player, room_id) {
+        io.sockets.in(room_id).emit('board_update', { event: 'player_join', player: { player_name: player.username, stats: player.stats } });
       });
     });
 
@@ -82,7 +84,7 @@ io.sockets.on('connection', function(socket) {
       if (!canExec()) return;
 
       game.useCard(room_data._id, user_index, data.used_card_id, function(card_id, used_card) {
-        io.sockets.in(data.auth.room).emit('board_update', { event: 'card_used', used_card: used_card });
+        io.sockets.in(data.auth.room).emit('board_update', { event: 'card_used', used_card: used_card, action_by: room_data.room_users[user_index].username });
         io.sockets.in(data.auth.room).emit('message_in', room_data.room_users[user_index].username + ' used a card');
         callback();
       });
@@ -95,6 +97,7 @@ io.sockets.on('connection', function(socket) {
         if (drawn != -1) {
           callback(drawn, drawn_card);
           io.sockets.in(data.auth.room).emit('message_in', room_data.room_users[user_index].username + ' drew a card');
+          io.sockets.in(data.auth.room).emit('board_update', { event: 'card_drawn', action_by: room_data.room_users[user_index].username });
         } else {
           io.sockets.in(data.auth.room).emit('message_in', 'Deck is empty!');
           io.sockets.in(data.auth.room).emit('board_update', { event: 'deck_empty' });

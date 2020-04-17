@@ -24,7 +24,12 @@ class Rooms {
                 var last_card = -1;
                 if (db_room.deck_remaining != cards.length) last_card = cards[db_room.deck_history[db_room.deck_history.length - 1]];
 
-                callback(false, { room: db_room.room_name, user_data: db_room.room_users[self.user_index], cur_deck: deck, last_used_card: last_card });
+                var players = [];
+                db_room.room_users.forEach(player => {
+                    players.push({ player_name: player.username, cards: player.cur_deck.length, stats: player.stats });
+                });
+
+                callback(false, { room: db_room.room_name, user_data: db_room.room_users[self.user_index], cur_deck: deck, last_used_card: last_card, players: players });
                 on_success(db_room);
             } else {
                 callback(true, false);
@@ -33,7 +38,7 @@ class Rooms {
     }
 
     // Called on every athentication attempt (login page)
-    firstAuth(auth_data, callback, on_newRoom) {
+    firstAuth(auth_data, callback, on_newRoom, on_newPlayer) {
         const self = this;
 
         if (auth_data.action == 'joinroom') {
@@ -51,14 +56,16 @@ class Rooms {
                         } else {
                             const hashpw = self.getHash(auth_data.user_pw + self.salts[0]);
                             const user_token = self.getHash(auth_data.room_name + db_room.room_users.length, 'md5');
-                            
+                            const user = {
+                                username: auth_data.user_name, password: hashpw, token: user_token, role: 'player', cur_deck: [], connected: false, stats: { won: 0 }
+                            }
+
                             self.db.updateRoom({ _id: self.db.parseObjectId(db_room._id) }, {
                                     $push: {
-                                        room_users: {
-                                            username: auth_data.user_name, password: hashpw, token: user_token, role: 'player', connected: false, stats: { won: 0 }
-                                        }
+                                        room_users: user
                                     }
-                                }, function(doc) {
+                                }, function() {
+                                    on_newPlayer(user, db_room._id);
                                     callback({ room_id: db_room._id, token: user_token }, 'ok', 'User created. Joining room');
                                 }
                             );
@@ -82,7 +89,7 @@ class Rooms {
                         room_name: auth_data.room_name,
                         room_password: auth_data.room_pw,
                         room_users: [
-                            { username: auth_data.user_name, password: hashpw, token: user_token, role: 'master', connected: false, stats: { won: 0 } }
+                            { username: auth_data.user_name, password: hashpw, token: user_token, role: 'master', cur_deck: [], connected: false, stats: { won: 0 } }
                         ]
                     }, function(doc) {
                         on_newRoom(doc.insertedId);
