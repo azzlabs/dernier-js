@@ -225,6 +225,7 @@ label {
 .row {
     margin: 1em 0;
 }
+.players > li::after,
 .card-table::after,
 .row:after {
   content: "";
@@ -263,4 +264,49 @@ label {
 .consoleBox input:focus {
     outline: none;
     background-color: #121019;
+}
+
+.panel {
+    width: 100%;
+    margin: 0 auto;
+    background-color: #17141d;
+    box-shadow: -1rem 0 3rem #000;
+    border-radius: 20px;
+    height: 362px;
+    padding: 20px;
+}
+.players {
+    margin: 0;
+    padding: 0;
+    list-style-type: none;
+}
+.players .name {
+    font-size: 1.5em;
+    font-weight: bold;
+}
+.players .stats {
+    font-size: 0.8em;
+    color: #565361;
+}
+.mini-cards {
+    display: flex;
+    float: left;
+    margin-left: 20px;
+}
+.mini-cards > .mini-card {
+    width: 35px;
+    height: 45px;
+    border-radius: 10px;
+    background-color: #1a1721;
+    border: 5px solid #ffffff;
+    box-shadow: 0 0 3em #000;
+}
+.mini-cards > .mini-card:not(:first-child) {
+    margin-left: -20px;
+}
+.infos {
+    float: left;
+}
+.players > li {
+    margin-bottom: 20px;
 }

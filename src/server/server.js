@@ -59,13 +59,10 @@ io.sockets.on('connection', function(socket) {
     });
 
     socket.on('message_out', function(msg) {
-      // console.log(msg);
+      if (!canExec()) return;
 
-      if (user_index > -1)
-      if (cooldown)
       db.findRoom({ _id: db.parseObjectId(msg.auth.room), 'room_users.token': msg.auth.token }, function(db_room) {
         if (db_room) {
-          setCooldown();
           const user = db_room.room_users.find(x => x.token == msg.auth.token);
           io.sockets.in(msg.auth.room).emit('message_in', user.username + ': ' + msg.msg);
         }
@@ -73,50 +70,49 @@ io.sockets.on('connection', function(socket) {
     });
 
     socket.on('reset_board', function(data) {
-      if (cooldown) {
-        setCooldown();
-        if (user_index > -1)
-        game.resetBoard(room_data._id, function() {
-          io.sockets.in(data.auth.room).emit('board_update', { event: 'reset_room' });
-          io.sockets.in(data.auth.room).emit('message_in', '[' + room_data.room_users[user_index].username + '] Reset room');
-        })
-      }
+      if (!canExec()) return;
+
+      game.resetBoard(room_data._id, function() {
+        io.sockets.in(data.auth.room).emit('board_update', { event: 'reset_room' });
+        io.sockets.in(data.auth.room).emit('message_in', room_data.room_users[user_index].username + ' reset the room');
+      });
     });
 
     socket.on('use_card', function(data, callback) {
-      if (cooldown) {
-        setCooldown();
-        if (user_index > -1)
-        game.useCard(room_data._id, user_index, data.used_card_id, function(card_id, used_card) {
-          io.sockets.in(data.auth.room).emit('board_update', { event: 'card_used', used_card: used_card });
-          io.sockets.in(data.auth.room).emit('message_in', '[' + room_data.room_users[user_index].username + '] Card used');
-          callback();
-        });
-      }
+      if (!canExec()) return;
+
+      game.useCard(room_data._id, user_index, data.used_card_id, function(card_id, used_card) {
+        io.sockets.in(data.auth.room).emit('board_update', { event: 'card_used', used_card: used_card });
+        io.sockets.in(data.auth.room).emit('message_in', room_data.room_users[user_index].username + ' used a card');
+        callback();
+      });
     });
 
     socket.on('draw_card', function(data, callback) {
-      if (cooldown) {
-        setCooldown();
-        if (user_index > -1)
-        game.drawCard(room_data._id, user_index, function(drawn, drawn_card) {
-          if (drawn != -1) {
-            callback(drawn, drawn_card);
-            io.sockets.in(data.auth.room).emit('message_in', '[' + room_data.room_users[user_index].username + '] Card drawn');
-          } else {
-            io.sockets.in(data.auth.room).emit('message_in', 'Deck is empty!');
-            io.sockets.in(data.auth.room).emit('board_update', { event: 'deck_empty' });
-          }
-        });
-      }
+      if (!canExec()) return;
+      
+      game.drawCard(room_data._id, user_index, function(drawn, drawn_card) {
+        if (drawn != -1) {
+          callback(drawn, drawn_card);
+          io.sockets.in(data.auth.room).emit('message_in', room_data.room_users[user_index].username + ' drew a card');
+        } else {
+          io.sockets.in(data.auth.room).emit('message_in', 'Deck is empty!');
+          io.sockets.in(data.auth.room).emit('board_update', { event: 'deck_empty' });
+        }
+      });
     });
 
     socket.on('disconnect', function() {
       console.log('A user disconnected' + (user_index > -1 ? ': ' + room_data.room_users[user_index].username : '.'));
     });
 
-    function setCooldown() {
-      cooldown = false;
-      setTimeout(function() { cooldown = true; }, 100);
+    function canExec(cooldown_check = true, skip_user_check = false) {
+      if (cooldown_check) {
+        if (cooldown) {
+          cooldown = false;
+          setTimeout(function() { cooldown = true; }, 100);
+          return skip_user_check || user_index > -1;
+        } else return false;
+      } else return skip_user_check || user_index > -1;
     }
 });
