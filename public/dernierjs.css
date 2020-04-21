@@ -78,12 +78,14 @@ a:hover {
     display: flex;
     align-items: center;
     justify-content: center;
-    height: 420px;
+    /* height: 480px; */
     width: 100%;
+    overflow: visible;
     overflow-x: scroll;
-    overflow-y: hidden;
     padding: 60px;
-    padding-bottom: 30px;
+    padding-bottom: 20px;
+    /*padding-top: 160px;*/
+    /* transform: translateY(-100px); */
 }
 .card {
     background-color: #17141d;
@@ -126,6 +128,11 @@ a:hover {
     height: 202px;
     border-radius: 75% 25%;
     background:#ffffff;
+    border: 5px solid #ffffff;
+}
+.card .inner.wild {
+    background: url('wild_backdrop.png') center center;
+    background-size: cover;
 }
 .card .mark {
     text-align: center;
@@ -133,12 +140,20 @@ a:hover {
     font-size: 110px;
     line-height: 110px;
 }
+.card .mark > img {
+    width: 66%;
+}
 .card .white-mark {
     width: 100%;
     height: 60px;
     font-size: 38px;
     padding: 12px;
     color: #ffffff;
+}
+.card .white-mark > img {
+    width: 20%;
+    border-radius: 75% 25%;
+    border: 2px solid #ffffff;
 }
 .card .white-mark.bottom {
     transform: rotate(-180deg);
@@ -154,6 +169,11 @@ a:hover {
 }
 .card.inactive .inner {
     background-color: #1a1721;
+    border: 5px solid #1a1721;
+    color: #1a1721;
+}
+.card.inactive .white-mark {
+    color: #17141d;
 }
 
 .card-table {
@@ -229,7 +249,7 @@ label {
     padding: 0 1em;
 }
 .row {
-    margin: 1em 0;
+    /* margin: 1em 0; */
 }
 .players > li::after,
 .card-table::after,
@@ -295,10 +315,12 @@ label {
 .players .name {
     font-size: 1.5em;
     font-weight: bold;
+    z-index: 9999;
 }
 .players .stats {
     font-size: 0.8em;
     color: #565361;
+    z-index: 9999;
 }
 .mini-cards {
     display: flex;
@@ -312,6 +334,7 @@ label {
     background-color: #1a1721;
     border: 4px solid #ffffff;
     box-shadow: 0 0 3em #000;
+    z-index: 9999;
 }
 .mini-cards > .mini-card:not(:first-child) {
     margin-left: -20px;

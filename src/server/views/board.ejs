@@ -1,17 +1,24 @@
 
 <div class="row">
     <div class="col col-3">
-        <button id="btnReset">Reset room</button>
+        <div class="panel">
+            <h3>Room name</h3>
+            <button id="btnReset">Reset room</button>
+        </div>
     </div>
     <div class="col col-6">
         <div class="card-table">
-            <div class="card inactive" id="last_card">
-                <div class="white-mark top"></div>
-                    <div class="inner">
-                        <div class="mark"></div>
-                    </div>
-                <div class="white-mark bottom"></div>
+            <!-- Last used card -->
+            <div id="last_card">
+                <div class="card inactive" id="last_card">
+                    <div class="white-mark top"></div>
+                        <div class="inner">
+                            <div class="mark"></div>
+                        </div>
+                    <div class="white-mark bottom"></div>
+                </div>
             </div>
+            <!-- Drawable cards -->
             <div class="card" id="btnDraw">
                 <div class="white-mark top"></div>
                     <div class="inner">
@@ -24,7 +31,7 @@
     <div class="col col-3">
         <div class="panel">
             <div class="players-container">
-            <table class="players" id="playersStats"></table>
+                <table class="players" id="playersStats"></table>
             </div>
         </div>
     </div>
@@ -56,7 +63,7 @@
                 addCard(s.color, s.type, s.id);
             });
             data.players.forEach(function(p) {
-                console.log(p);
+                //console.log(p);
                 var cards = '';
                 for (var i = 0; i < p.cards; i++) cards += '<div class="mini-card"></div>';
                 $('#playersStats').append(`<tr>
@@ -68,9 +75,7 @@
                 </tr>`);
             });
             if (data.last_used_card != -1) {
-                $('#last_card > .white_mark').html(data.last_used_card.type);
-                $('#last_card .mark').html(data.last_used_card.type);
-                $('#last_card').attr('class', 'card ' + data.last_used_card.color);
+                $('#last_card').html(genCard(data.last_used_card.color, data.last_used_card.type, '-1', ''));
             }
         }
     });
@@ -81,10 +86,8 @@
     socket.on('board_update', function(data) {
         switch (data.event) {
             case 'card_used':
-                $('#last_card > .white_mark').html(data.used_card.type);
-                $('#last_card .mark').html(data.used_card.type);
-                $('#last_card').attr('class', 'card ' + data.used_card.color);
-                $('#last_card').animate({ deg: Math.floor(Math.random() * 6) - 3 }, {
+                $('#last_card').html(genCard(data.used_card.color, data.used_card.type, '-1', ''));
+                $('#last_card > .card').animate({ deg: Math.floor(Math.random() * 6) - 3 }, {
                     duration: 200, step: function(now) { $(this).css({ transform: 'rotate(' + now + 'deg)' }); }
                 });
                 $('#' + data.action_by + '_cardList > .mini-card:last-child').remove();
@@ -102,7 +105,7 @@
                 </tr>`);
                 break;
             case 'reset_room':
-                $('#last_card').attr('class', 'card inactive');
+                $('#last_card > .card').attr('class', 'card inactive');
                 $('#btnDraw').attr('class', 'card');
                 $('#card_deck').html('');
                 $('.mini-cards').html('');
@@ -150,23 +153,33 @@
       return false;
     });
 
-    function addCard(color, type, id) {
-        $('#card_deck').append(`<div class="card ${color} selectable" id="card_${id}" data-cardid="${id}">
-        <div class="white-mark top">${type}</div>
-            <div class="inner">
-                <div class="mark">${type}</div>
+    function genCard(color, type, id, card_class = 'selectable') {
+        var mark_c = type;
+        var mark_t = type;
+        switch (type) {
+            case 'wild': mark_t = '<img src="/public/wild_backdrop.png">'; mark_c = ''; break;
+            case 'wild4': mark_t = '&#xe901;'; mark_c = '<img src="/public/wild_plus4.png">'; break;
+            case '&#x62;': mark_t = '&#xe902;'; break;
+        }
+
+        return `<div class="card ${color} ${card_class}" data-cardid="${id}">
+        <div class="white-mark top">${mark_t}</div>
+            <div class="inner ${type}">
+                <div class="mark">${mark_c}</div>
             </div>
-            <div class="white-mark bottom">${type}</div>
-        </div>`);
+            <div class="white-mark bottom">${mark_t}</div>
+        </div>`;
+    }
+
+    function addCard(color, type, id) {
+        $('#card_deck').append(genCard(color, type, id));
 
         $('.card.selectable').unbind();
         $('.card.selectable').click(function() {
             const elem = this;
             socket.emit('use_card', { auth: auth_data, used_card_id: $(this).attr('data-cardid') }, function() {
-                $(elem).animate({ bottom: 100, speed: 100 }, { easing: 'swing', start: function() { 
-                        $(elem).fadeOut(200, function() {
-                            $(elem).remove();
-                        });
+                $(elem).animate({ bottom: 60, speed: 100 }, { easing: 'swing', start: function() { 
+                        $(elem).fadeOut(200, function() { $(elem).remove(); });
                     } 
                 });
             });
