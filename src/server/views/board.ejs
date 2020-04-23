@@ -2,8 +2,24 @@
 <div class="row">
     <div class="col col-3">
         <div class="panel">
-            <h3>Room name</h3>
-            <button id="btnReset">Reset room</button>
+            <div class="info-panel">
+                <h2>Room name <small>stats</small></h2>
+                <ul id="room_stats">
+                    <li><span id="txtStatsRemaining">x</span> cards remaining</li>
+                    <li><span id="txtStatsUsed">x</span> cards used</li>
+                    <li><span id="txtStatsPlayers">x</span> players</li>
+                    <li><span id="txtStatsGames">x</span> games played</li>
+                    <li>Owner: <span id="txtStatsOwner">user</span></li>
+                </ul>
+                <h3>Actions</h3>
+                <ul class="action_btns">
+                    <li><button id="btnStop">STOP!</button> / <button id="btnUno">UNO!</button></li>
+                    <li><button id="btnSwap">Swap cards</button></li>
+                    <li><button id="btnShuffle">Re-shuffle cards</button></li>
+                    <li><button id="btnReset">Reset room</button></li>
+                    <li><button id="btnLogout">Logout</button></li>
+                </ul>
+            </div>
         </div>
     </div>
     <div class="col col-6">
@@ -57,6 +73,7 @@
     socket.emit('room', auth_data, function(err, data) {
         if (err) {
             pageLog('Cannot join room');
+            setTimeout(function() { $(location).attr('href', '/'); }, 2000);
         } else {
             pageLog('Joined room ' + data.room);
             if (data.deck_remaining > 0) {
@@ -135,6 +152,12 @@
 
     $('#btnReset').click(function() {
         socket.emit('reset_board', { auth: auth_data });
+    });
+
+    $('#btnLogout').click(function() {
+        sessionStorage.clear();
+        pageLog('Logging out...');
+        setTimeout(function() { $(location).attr('href', '/'); }, 500);
     });
 
     function pageLog(string) {

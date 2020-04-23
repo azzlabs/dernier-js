@@ -27,6 +27,34 @@ a {
 a:hover {
     color: #b1aeb8;
 }
+h1, h2, h3, h4, h5, h6 {
+    margin-top: 0;
+    margin-bottom: 0.2em;
+}
+ul {
+    margin: 0;
+    padding-left: 10px;
+    margin-bottom: 18px;
+}
+li {
+    list-style-type: none;
+    position: relative;
+    padding: 5px 15px 0;
+}
+li:before {
+    content: "\00BB";
+    position: absolute;
+    left: 0;
+}
+.action_btns button {
+    margin: 0;
+    padding: 1px 6px;
+}
+.action_btns button:hover {
+    background: linear-gradient(25deg, #FF4437, #241490);
+    transition: 0.2s ease-out;
+    padding: 1px 8px;
+}
 .btn {
     display: inline-block;
     font-weight: 400;
@@ -54,6 +82,7 @@ a:hover {
 .main_title {
     text-align: center;
     font-size: 40px;
+    margin: 0.5em 0;
 }
 .join_game {
     width: 350px;
@@ -67,6 +96,7 @@ a:hover {
 }
 .join_game h2 {
     margin-bottom: 0;
+    margin-top: 0.8em;
 }
 .join_game .catchphrase {
     margin-top: 5px;
@@ -248,9 +278,9 @@ label {
     box-sizing: border-box;
     padding: 0 1em;
 }
-.row {
-    /* margin: 1em 0; */
-}
+/* .row {
+    margin: 1em 0;
+}*/
 .players > li::after,
 .card-table::after,
 .row:after {
@@ -305,7 +335,7 @@ label {
     height: 362px;
     padding: 10px 10px 0;
 }
-.players-container {
+.players-container, .info-panel {
     width: 100%;
     height: 100%;
     padding: 10px;
