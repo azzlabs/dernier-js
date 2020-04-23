@@ -19,7 +19,7 @@
                 </div>
             </div>
             <!-- Drawable cards -->
-            <div class="card" id="btnDraw">
+            <div class="card inactive" id="btnDraw">
                 <div class="white-mark top"></div>
                     <div class="inner">
                         <div class="mark">&#xe900;</div>
@@ -59,6 +59,12 @@
             pageLog('Cannot join room');
         } else {
             pageLog('Joined room ' + data.room);
+            if (data.deck_remaining > 0) {
+                $('#btnDraw').attr('class', 'card');
+            }
+            if (data.last_used_card != -1) {
+                $('#last_card').html(genCard(data.last_used_card.color, data.last_used_card.type, '-1', ''));
+            }
             data.cur_deck.forEach(function(s) {
                 addCard(s.color, s.type, s.id);
             });
@@ -74,9 +80,6 @@
                     <td class="mini-cards" id="${p.player_name}_cardList">${cards}</td>
                 </tr>`);
             });
-            if (data.last_used_card != -1) {
-                $('#last_card').html(genCard(data.last_used_card.color, data.last_used_card.type, '-1', ''));
-            }
         }
     });
 
@@ -105,7 +108,7 @@
                 </tr>`);
                 break;
             case 'reset_room':
-                $('#last_card > .card').attr('class', 'card inactive');
+                $('#last_card').html(genCard('', '', '-1', 'inactive'));
                 $('#btnDraw').attr('class', 'card');
                 $('#card_deck').html('');
                 $('.mini-cards').html('');
