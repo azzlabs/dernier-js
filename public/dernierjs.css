@@ -17,7 +17,7 @@
 }
 body {
     background-color: #100e17;
-    font-family: 'Open Sans', sans-serif;
+    font-family: 'Montserrat', sans-serif;
     color: #fff;
     margin: 0;
 }
@@ -46,18 +46,19 @@ li:before {
     position: absolute;
     left: 0;
 }
+h2 > small {
+    color: #9e9e9e;
+    font-weight: normal;
+}
+.action_btns li {
+    padding: 0 10px;
+}
 .action_btns button {
     margin: 0;
     padding: 1px 6px;
 }
-.action_btns button:hover {
-    background: linear-gradient(25deg, #FF4437, #241490);
-    transition: 0.2s ease-out;
-    padding: 1px 8px;
-}
 .btn {
     display: inline-block;
-    font-weight: 400;
     text-align: center;
     white-space: nowrap;
     vertical-align: middle;
@@ -66,23 +67,40 @@ li:before {
     -ms-user-select: none;
     user-select: none;
     padding: 12px 20px;
-    line-height: 1.5;
-    border-radius: .25rem;
+    border-radius: .50rem;
     cursor: pointer;
     -webkit-appearance: button;
     color: #fff;
-    background-color: #100e17;
-    border: 1px solid #100e17;
     box-shadow: 0 0 2rem rgba(16, 14, 23, 0.746);
-    text-decoration: none;
+    background-image: linear-gradient(to right, #ff8a00 0%, #e52e71 48%, #100e17 52%);/*linear-gradient(to right, #f6d365 0%, #fda085 51%, #f6d365 100%);*/
+    transition: 0.4s;
+    background-size: 210% auto;
+    background-position: right center;
+    font-family: 'M PLUS Rounded 1c', sans-serif;
+    outline: none;
+    background-repeat: no-repeat;
+}
+.btn.transparent {
+    background: none;
+    border: none;
+}
+.btn.transparent:hover {
+    background: #121019;
 }
 .btn:hover {
-    background-color: #211e2e;
+    background-position: left center;
+}
+.btn:focus {
+    color: #dfdfdf;
+}
+.btn:active {
+    transform: translateY(4px);
 }
 .main_title {
     text-align: center;
     font-size: 40px;
     margin: 0.5em 0;
+    font-family: 'M PLUS Rounded 1c', sans-serif;
 }
 .join_game {
     width: 350px;
@@ -95,12 +113,14 @@ li:before {
     padding: 20px;
 }
 .join_game h2 {
+    font-family: 'M PLUS Rounded 1c', sans-serif;
     margin-bottom: 0;
     margin-top: 0.8em;
 }
 .join_game .catchphrase {
-    margin-top: 5px;
-    font-style: italic;
+    font-family: 'M PLUS Rounded 1c', sans-serif;
+    margin-top: 0;
+    /* font-style: italic; */
     color: #b1aeb8;
     margin-bottom: 50px;
 }
@@ -226,14 +246,6 @@ li:before {
     display: none;
 }
 
-.btn.transparent {
-    background: none;
-    border: none;
-}
-.btn.transparent:hover {
-    background: #121019;
-}
-
 .msgbox {
     font-weight: bold;
 }
@@ -252,11 +264,12 @@ input[type=text], input[type=email], input[type=password] {
     border: 1px solid #100e17;
     box-shadow: 0 0 2rem rgba(16, 14, 23, 0.746);
     text-decoration: none;
+    outline: none;
 }
 button, input[type=button], input[type=submit] {
     margin-top: 12px;
     padding: 12px 16px;
-    border-radius: .25rem;
+    border-radius: .50rem;
     color: #fff;
     background-color: #100e17;
     border: 1px solid #100e17;
@@ -309,7 +322,7 @@ label {
     text-align: right;
     width: 20%;
     margin: 1em;
-    color: #565361;
+    color: #8e8b9a;
     z-index: -999;
 }
 .consoleBox:hover {
