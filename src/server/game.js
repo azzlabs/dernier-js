@@ -51,7 +51,7 @@ class Game {
             deck_remaining: deck.length,
             deck_history: [],
             'room_users.$[].cur_deck': []
-        } }, callback);
+        }, $inc: { games_played: 1 } }, callback);
     }
 }
 

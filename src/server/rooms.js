@@ -32,8 +32,15 @@ class Rooms {
                                     db_room.room_users[self.user_index], 
                                     cur_deck: deck, 
                                     last_used_card: last_card, 
-                                    deck_remaining: db_room.deck_remaining,
-                                    players: players });
+                                    players: players,
+                                    stats: {
+                                        RoomName: db_room.room_name,
+                                        Remaining: db_room.deck_remaining,
+                                        Used: db_room.deck_history.length,
+                                        Players: db_room.room_users.length,
+                                        Games: db_room.games_played,
+                                        Owner: (db_room.room_users.find(x => x.role == 'master')).username
+                                    }});
                 on_success(db_room);
             } else {
                 callback(true, false);
@@ -69,7 +76,7 @@ class Rooms {
                                         room_users: user
                                     }
                                 }, function() {
-                                    on_newPlayer(user, db_room._id);
+                                    on_newPlayer(user, db_room);
                                     callback({ room_id: db_room._id, token: user_token }, 'ok', 'User created. Joining room');
                                 }
                             );
@@ -94,7 +101,8 @@ class Rooms {
                         room_password: auth_data.room_pw,
                         room_users: [
                             { username: auth_data.user_name, password: hashpw, token: user_token, role: 'master', cur_deck: [], connected: false, stats: { won: 0 } }
-                        ]
+                        ],
+                        games_played: 0
                     }, function(doc) {
                         on_newRoom(doc.insertedId);
                         callback({ room_id: doc.insertedId, token: user_token }, 'ok', 'Created room');

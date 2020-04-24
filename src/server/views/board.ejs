@@ -3,7 +3,7 @@
     <div class="col col-3">
         <div class="panel">
             <div class="info-panel">
-                <h2>Room name <small>stats</small></h2>
+                <h2><span id="txtStatsRoomName"></span> <small>stats</small></h2>
                 <ul id="room_stats">
                     <li><span id="txtStatsRemaining">x</span> cards remaining</li>
                     <li><span id="txtStatsUsed">x</span> cards used</li>
@@ -76,11 +76,14 @@
             setTimeout(function() { $(location).attr('href', '/'); }, 2000);
         } else {
             pageLog('Joined room ' + data.room);
-            if (data.deck_remaining > 0) {
+            if (data.stats.Remaining > 0) {
                 $('#btnDraw').attr('class', 'card');
             }
             if (data.last_used_card != -1) {
                 $('#last_card').html(genCard(data.last_used_card.color, data.last_used_card.type, '-1', ''));
+            }
+            for (var key in data.stats) {
+                $('#txtStats' + key).html(data.stats[key]);
             }
             data.cur_deck.forEach(function(s) {
                 addCard(s.color, s.type, s.id);
@@ -133,6 +136,9 @@
             case 'deck_empty':
                 $('#btnDraw').attr('class', 'card inactive');
                 break;
+        }
+        for (var key in data.stats) {
+            $('#txtStats' + key).html(data.stats[key]);
         }
     });
 

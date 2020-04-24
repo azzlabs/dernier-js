@@ -52,11 +52,11 @@ io.sockets.on('connection', function(socket) {
     socket.on('check_auth', function(auth_data, callback) {
       rooms.firstAuth(auth_data, callback, function(room_id) {
         // Reset room on room creation
-        game.resetBoard(room_id, function() {
-          io.sockets.in(room_id).emit('board_update', { event: 'reset_room' });
-        });
-      }, function(player, room_id) {
-        io.sockets.in(room_id).emit('board_update', { event: 'player_join', player: { player_name: player.username, stats: player.stats } });
+        game.resetBoard(room_id, function() { console.log('Room created: ' + room_id); });
+      }, function(player, room) {
+        io.sockets.in(room._id).emit('board_update', { event: 'player_join', 
+                                                      player: { player_name: player.username, stats: player.stats },
+                                                      stats: { Players: room.room_users.length + 1 } });
       });
     });
 
@@ -75,8 +75,14 @@ io.sockets.on('connection', function(socket) {
       if (!canExec()) return;
 
       game.resetBoard(room_data._id, function() {
-        io.sockets.in(data.auth.room).emit('board_update', { event: 'reset_room' });
-        io.sockets.in(data.auth.room).emit('message_in', room_data.room_users[user_index].username + ' reset the room');
+        db.findRoom({ _id: db.parseObjectId(room_data._id) }, function(db_room) {
+          io.sockets.in(data.auth.room).emit('board_update', { event: 'reset_room',  stats: { Players: db_room.room_users.length + 1,
+                                                                                              Remaining: db_room.deck_remaining,
+                                                                                              Used: db_room.deck_history.length,
+                                                                                              Players: db_room.room_users.length,
+                                                                                              Games: db_room.games_played } });
+          io.sockets.in(data.auth.room).emit('message_in', room_data.room_users[user_index].username + ' reset the room');
+        });
       });
     });
 
@@ -84,9 +90,18 @@ io.sockets.on('connection', function(socket) {
       if (!canExec()) return;
 
       game.useCard(room_data._id, user_index, data.used_card_id, function(card_id, used_card) {
-        io.sockets.in(data.auth.room).emit('board_update', { event: 'card_used', used_card: used_card, action_by: room_data.room_users[user_index].username });
-        io.sockets.in(data.auth.room).emit('message_in', room_data.room_users[user_index].username + ' used a card');
-        callback();
+        db.findRoom({ _id: db.parseObjectId(room_data._id) }, function(db_room) {
+          io.sockets.in(data.auth.room).emit('board_update', { event: 'card_used', 
+                                                                stats: { Players: db_room.room_users.length + 1,
+                                                                        Remaining: db_room.deck_remaining,
+                                                                        Used: db_room.deck_history.length,
+                                                                        Players: db_room.room_users.length,
+                                                                        Games: db_room.games_played },
+                                                                used_card: used_card, 
+                                                                action_by: room_data.room_users[user_index].username });
+          io.sockets.in(data.auth.room).emit('message_in', room_data.room_users[user_index].username + ' used a card');
+          callback();
+        });
       });
     });
 
@@ -94,14 +109,28 @@ io.sockets.on('connection', function(socket) {
       if (!canExec()) return;
       
       game.drawCard(room_data._id, user_index, function(drawn, drawn_card) {
-        if (drawn != -1) {
-          callback(drawn, drawn_card);
-          io.sockets.in(data.auth.room).emit('message_in', room_data.room_users[user_index].username + ' drew a card');
-          io.sockets.in(data.auth.room).emit('board_update', { event: 'card_drawn', action_by: room_data.room_users[user_index].username });
-        } else {
-          io.sockets.in(data.auth.room).emit('message_in', 'Deck is empty!');
-          io.sockets.in(data.auth.room).emit('board_update', { event: 'deck_empty' });
-        }
+        db.findRoom({ _id: db.parseObjectId(room_data._id) }, function(db_room) {
+          if (drawn != -1) {
+            callback(drawn, drawn_card);
+            io.sockets.in(data.auth.room).emit('message_in', room_data.room_users[user_index].username + ' drew a card');
+            io.sockets.in(data.auth.room).emit('board_update', { event: 'card_drawn', 
+                                                                  stats: { Players: db_room.room_users.length + 1,
+                                                                    Remaining: db_room.deck_remaining,
+                                                                    Used: db_room.deck_history.length,
+                                                                    Players: db_room.room_users.length,
+                                                                    Games: db_room.games_played },
+                                                                  action_by: room_data.room_users[user_index].username });
+          } else {
+            io.sockets.in(data.auth.room).emit('message_in', 'Deck is empty!');
+            io.sockets.in(data.auth.room).emit('board_update', { event: 'deck_empty',
+                                                                  stats: { Players: db_room.room_users.length + 1,
+                                                                    Remaining: db_room.deck_remaining,
+                                                                    Used: db_room.deck_history.length,
+                                                                    Players: db_room.room_users.length,
+                                                                    Games: db_room.games_played }
+                                                                  });
+          }
+        });
       });
     });
 
