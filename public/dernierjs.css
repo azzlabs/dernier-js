@@ -360,6 +360,11 @@ label {
     font-weight: bold;
     z-index: 9999;
 }
+.players .name.active:before {
+    content: url(ang_arrow_left.svg);
+    display: inline-block;
+    width: 12px;
+}
 .players .stats {
     font-size: 0.8em;
     color: #565361;

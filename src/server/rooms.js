@@ -38,7 +38,7 @@ class Rooms {
                                         Remaining: db_room.deck_remaining,
                                         Used: db_room.deck_history.length,
                                         Players: db_room.room_users.length,
-                                        Games: db_room.games_played,
+                                        Games: db_room.room_info.games_played,
                                         Owner: (db_room.room_users.find(x => x.role == 'master')).username
                                     }});
                 on_success(db_room);
@@ -102,7 +102,11 @@ class Rooms {
                         room_users: [
                             { username: auth_data.user_name, password: hashpw, token: user_token, role: 'master', cur_deck: [], connected: false, stats: { won: 0 } }
                         ],
-                        games_played: 0
+                        room_info: {
+                            games_played: 0,
+                            cur_player: { pos: 0, name: auth_data.user_name },
+                            invert_direction: false
+                        }
                     }, function(doc) {
                         on_newRoom(doc.insertedId);
                         callback({ room_id: doc.insertedId, token: user_token }, 'ok', 'Created room');

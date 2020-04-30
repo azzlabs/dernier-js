@@ -94,7 +94,7 @@
                 for (var i = 0; i < p.cards; i++) cards += '<div class="mini-card"></div>';
                 $('#playersStats').append(`<tr>
                     <td class="infos">
-                        <div class="name">${p.player_name}</div>
+                        <div class="name" id="player_${p.player_name}">${p.player_name}</div>
                         <div class="stats">${p.stats.won} won</div>
                     </td>
                     <td class="mini-cards" id="${p.player_name}_cardList">${cards}</td>
@@ -121,7 +121,7 @@
             case 'player_join':
                 $('#playersStats').append(`<tr>
                     <td class="infos">
-                        <div class="name">${data.player.player_name}</div>
+                        <div class="name" id="player_${data.player.player_name}">${data.player.player_name}</div>
                         <div class="stats">${data.player.stats.won} won</div>
                     </td>
                     <td class="mini-cards" id="${data.player.player_name}_cardList"></td>
@@ -139,6 +139,15 @@
         }
         for (var key in data.stats) {
             $('#txtStats' + key).html(data.stats[key]);
+        }
+    });
+
+    socket.on('game_trigger', function(data) {
+        switch (data.trigger) {
+            case 'force_draw':
+                break;
+            case 'stop':
+                break;
         }
     });
 

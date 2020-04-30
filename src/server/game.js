@@ -43,15 +43,17 @@ class Game {
         });
     }
 
-    resetBoard(room_id, callback) {
+    resetBoard(room_id, user_name, callback) {
         var deck = [];
         for (var i = 0; i < this.cards.length; i++) deck[i] = i;
         this.db.updateRoom({ _id: this.db.parseObjectId(room_id) }, { $set: { 
             deck_status: deck, 
             deck_remaining: deck.length,
             deck_history: [],
-            'room_users.$[].cur_deck': []
-        }, $inc: { games_played: 1 } }, callback);
+            'room_users.$[].cur_deck': [],
+            'room_info.invert_direction': false,
+            'room_info.cur_player':  { pos: 0, name: user_name },
+        }, $inc: { 'room_info.games_played': 1 } }, callback);
     }
 }
 
