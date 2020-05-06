@@ -33,10 +33,45 @@ class Game {
             const found_card = db_room.room_users[user_index].cur_deck.find(x => x == card_id);
 
             if (found_card !== undefined) {
+                var triggers = [];
+                var next_player = db_room.room_info.cur_player.pos;
+
+                switch (self.cards[found_card].trigger) { 
+                    case 'stop_next':
+                        next_player = self.getNextPlayer(db_room, true);
+                        triggers.push({ trigger_name: 'stopped', trigger_to: db_room.room_users[self.getNextPlayer(db_room)].username });
+                        break;
+                    case 'invert_direction':
+                        db_room.room_info.invert_direction = !db_room.room_info.invert_direction;
+                        next_player = self.getNextPlayer(db_room);
+                        break;
+                    case 'draw_2':
+                        next_player = self.getNextPlayer(db_room, true);
+                        triggers.push({ trigger_name: 'force_draw', trigger_data: 2, trigger_to: db_room.room_users[self.getNextPlayer(db_room)].username });
+                        break;
+                    case 'choose_color':
+                        next_player = self.getNextPlayer(db_room);
+                        triggers.push({ trigger_name: 'choose_color', trigger_to: db_room.room_users[db_room.room_info.cur_player.pos].username });
+                        break;
+                    case 'draw_4':
+                        next_player = self.getNextPlayer(db_room, true);
+                        triggers.push({ trigger_name: 'choose_color', trigger_to: db_room.room_users[db_room.room_info.cur_player.pos].username });
+                        triggers.push({ trigger_name: 'force_draw', trigger_data: 4, trigger_to: db_room.room_users[self.getNextPlayer(db_room)].username });
+                        break;
+                    default:
+                        next_player = self.getNextPlayer(db_room);
+                }
+
+                console.log('Prossimo player:', next_player);
+
                 self.db.updateRoom({ _id: self.db.parseObjectId(room_id) }, 
-                { $pull: {[`room_users.${user_index}.cur_deck`]: found_card }, $push: { deck_history: found_card } }, function() {
-                    callback(found_card, self.cards[found_card]);
-                });
+                    { $pull: {[`room_users.${user_index}.cur_deck`]: found_card }, 
+                      $push: { deck_history: found_card },
+                      $set: { 
+                          'room_info.cur_player': { pos: next_player, name: db_room.room_users[next_player].username }, 
+                          'room_info.invert_direction': db_room.room_info.invert_direction } }, function() {
+                        callback(found_card, self.cards[found_card], triggers);
+                    });
             } else {
                 console.log('Called a card that doesn\'t exist');
             }
@@ -54,6 +89,19 @@ class Game {
             'room_info.invert_direction': false,
             'room_info.cur_player':  { pos: 0, name: user_name },
         }, $inc: { 'room_info.games_played': 1 } }, callback);
+    }
+
+    getNextPlayer(db_room, skip_next = false) {
+        const n_players = db_room.room_users.length;
+        const next = db_room.room_info.cur_player.pos + ((db_room.room_info.invert_direction ? '-1' : '1') * (skip_next ? '2' : '1'));
+
+        if (next < 0) {
+            return next + n_players;
+        } else if (next >= n_players) {
+            return next - n_players;
+        } else {
+            return next;
+        }
     }
 }
 

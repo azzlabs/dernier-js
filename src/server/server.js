@@ -90,7 +90,7 @@ io.sockets.on('connection', function(socket) {
     socket.on('use_card', function(data, callback) {
       if (!canExec()) return;
 
-      game.useCard(room_data._id, user_index, data.used_card_id, function(card_id, used_card) {
+      game.useCard(room_data._id, user_index, data.used_card_id, function(card_id, used_card, triggers) {
         db.findRoom({ _id: db.parseObjectId(room_data._id) }, function(db_room) {
           io.sockets.in(data.auth.room).emit('board_update', { event: 'card_used', 
                                                                 stats: { Players: db_room.room_users.length + 1,
@@ -101,6 +101,9 @@ io.sockets.on('connection', function(socket) {
                                                                 room_info: db_room.room_info,
                                                                 used_card: used_card, 
                                                                 action_by: room_data.room_users[user_index].username });
+          triggers.forEach(trigger => {
+            io.sockets.in(data.auth.room).emit('game_trigger', trigger);
+          });
           io.sockets.in(data.auth.room).emit('message_in', room_data.room_users[user_index].username + ' used a card');
           callback();
         });

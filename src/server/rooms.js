@@ -30,6 +30,8 @@ class Rooms {
 
                 callback(false, { room: db_room.room_name, user_data: 
                                     db_room.room_users[self.user_index], 
+                                    user_name: db_room.room_users[self.user_index].username,
+                                    user_role: db_room.room_users[self.user_index].role,
                                     cur_deck: deck, 
                                     last_used_card: last_card, 
                                     players: players,
@@ -105,7 +107,8 @@ class Rooms {
                         room_info: {
                             games_played: 0,
                             cur_player: { pos: 0, name: auth_data.user_name },
-                            invert_direction: false
+                            invert_direction: false,
+                            skip_next: false
                         }
                     }, function(doc) {
                         on_newRoom(doc.insertedId);

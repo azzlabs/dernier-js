@@ -14,9 +14,9 @@
                 <h3>Actions</h3>
                 <ul class="action_btns">
                     <li><button class="btn" id="btnStop">STOP!</button> / <button class="btn" id="btnUno">UNO!</button></li>
-                    <li><button class="btn" id="btnSwap">Swap cards</button></li>
-                    <li><button class="btn" id="btnShuffle">Re-shuffle cards</button></li>
-                    <li><button class="btn" id="btnReset">Reset room</button></li>
+                    <!--li><button class="btn" id="btnSwap">Swap cards</button></li-->
+                    <li style="display: none;"><button class="btn" id="btnShuffle">Re-shuffle cards</button></li>
+                    <li style="display: none;"><button class="btn" id="btnReset">Reset room</button></li>
                     <li><button class="btn" id="btnLogout">Logout</button></li>
                 </ul>
             </div>
@@ -67,6 +67,8 @@
 <script>
     const auth_data = { room: sessionStorage.getItem('room'), token: sessionStorage.getItem('token') };
     const socket = io.connect({ transports: ['websocket'] });
+    var cur_user_name = null;
+    var cur_user_role = null;
     socket.on('reconnect_attempt', () => { socket.io.opts.transports = ['polling', 'websocket']; });
     /* socket.on('connect', function() { }); */
 
@@ -76,6 +78,12 @@
             setTimeout(function() { $(location).attr('href', '/'); }, 2000);
         } else {
             pageLog('Joined room ' + data.room);
+            cur_user_name = data.user_name;
+            cur_user_role = data.user_role;
+            if (cur_user_role == 'master') {
+                $('#btnShuffle').parent().show();
+                $('#btnReset').parent().show();
+            }
             if (data.stats.Remaining > 0) {
                 $('#btnDraw').attr('class', 'card');
             }
@@ -140,9 +148,15 @@
         for (var key in data.stats) {
             $('#txtStats' + key).html(data.stats[key]);
         }
+        $('#playersStats .name').removeClass('active');
+        $('#player_' + data.room_info.cur_player.name).addClass('active');
     });
 
     socket.on('game_trigger', function(data) {
+        if (data.to_user != cur_user_name) return;
+
+        console.log(data);
+
         switch (data.trigger) {
             case 'force_draw':
                 break;
