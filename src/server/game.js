@@ -43,26 +43,25 @@ class Game {
                         break;
                     case 'invert_direction':
                         db_room.room_info.invert_direction = !db_room.room_info.invert_direction;
+                        triggers.push({ trigger_name: 'invert_direction', trigger_all: true });
                         next_player = self.getNextPlayer(db_room);
                         break;
                     case 'draw_2':
                         next_player = self.getNextPlayer(db_room, true);
-                        triggers.push({ trigger_name: 'force_draw', trigger_data: 2, trigger_to: db_room.room_users[self.getNextPlayer(db_room)].username });
+                        triggers.push({ trigger_name: 'force_draw', trigger_data: 2, trigger_all: false, trigger_to: db_room.room_users[self.getNextPlayer(db_room)].username });
                         break;
                     case 'choose_color':
                         next_player = self.getNextPlayer(db_room);
-                        triggers.push({ trigger_name: 'choose_color', trigger_to: db_room.room_users[db_room.room_info.cur_player.pos].username });
+                        triggers.push({ trigger_name: 'choose_color', trigger_all: false, trigger_to: db_room.room_users[db_room.room_info.cur_player.pos].username });
                         break;
                     case 'draw_4':
                         next_player = self.getNextPlayer(db_room, true);
-                        triggers.push({ trigger_name: 'choose_color', trigger_to: db_room.room_users[db_room.room_info.cur_player.pos].username });
-                        triggers.push({ trigger_name: 'force_draw', trigger_data: 4, trigger_to: db_room.room_users[self.getNextPlayer(db_room)].username });
+                        triggers.push({ trigger_name: 'choose_color', trigger_all: false, trigger_to: db_room.room_users[db_room.room_info.cur_player.pos].username });
+                        triggers.push({ trigger_name: 'force_draw', trigger_data: 4, trigger_all: false, trigger_to: db_room.room_users[self.getNextPlayer(db_room)].username });
                         break;
                     default:
                         next_player = self.getNextPlayer(db_room);
                 }
-
-                console.log('Prossimo player:', next_player);
 
                 self.db.updateRoom({ _id: self.db.parseObjectId(room_id) }, 
                     { $pull: {[`room_users.${user_index}.cur_deck`]: found_card }, 

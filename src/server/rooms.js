@@ -28,11 +28,11 @@ class Rooms {
                     players.push({ player_name: player.username, cards: player.cur_deck.length, stats: player.stats });
                 });
 
-                callback(false, { room: db_room.room_name, user_data: 
-                                    db_room.room_users[self.user_index], 
+                callback(false, { room: db_room.room_name, 
                                     user_name: db_room.room_users[self.user_index].username,
                                     user_role: db_room.room_users[self.user_index].role,
                                     cur_deck: deck, 
+                                    room_info: db_room.room_info,
                                     last_used_card: last_card, 
                                     players: players,
                                     stats: {

@@ -387,6 +387,30 @@ label {
 .mini-cards > .mini-card:not(:first-child) {
     margin-left: -20px;
 }
+.center-panel {
+    text-align: center;
+    padding: 30px;
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 500px;
+    height: 500px;
+    transform: translate(-50%, -50%);
+}
+.stop.panel {
+    color: #ff5555;
+    display: none;
+}
+.stop.panel p {
+    font-family: 'Dernier';
+    font-size: 300px;
+    margin: 0;
+    margin-top: 30px;
+}
+.stop.panel h1 {
+    font-family: 'M PLUS Rounded 1c';
+    font-size: 3em;
+}
 
 /* Custom scrollbar */
 ::-webkit-scrollbar {

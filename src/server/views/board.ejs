@@ -15,6 +15,7 @@
                 <ul class="action_btns">
                     <li><button class="btn" id="btnStop">STOP!</button> / <button class="btn" id="btnUno">UNO!</button></li>
                     <!--li><button class="btn" id="btnSwap">Swap cards</button></li-->
+                    <li><button class="btn" id="btnSkip">Skip turn?</button></li>
                     <li style="display: none;"><button class="btn" id="btnShuffle">Re-shuffle cards</button></li>
                     <li style="display: none;"><button class="btn" id="btnReset">Reset room</button></li>
                     <li><button class="btn" id="btnLogout">Logout</button></li>
@@ -63,6 +64,11 @@
     <form id="chatForm"><input type="text" placeholder="chat" autocomplete="off" id="chatBox"></form>
 </div>
 
+<div class="stop panel center-panel" id="stop_panel">
+    <h1>Stop!</h1>
+    <p>&#x61;</p>
+</div>
+
 <script src="/socket.io/socket.io.js"></script>
 <script>
     const auth_data = { room: sessionStorage.getItem('room'), token: sessionStorage.getItem('token') };
@@ -108,6 +114,9 @@
                     <td class="mini-cards" id="${p.player_name}_cardList">${cards}</td>
                 </tr>`);
             });
+            if (data.room_info.invert_direction) 
+                $('#playersStats > tbody').children().each(function(i, li) { $('#playersStats > tbody').prepend(li); });
+            $('#player_' + data.room_info.cur_player.name).addClass('active');
         }
     });
 
@@ -153,14 +162,24 @@
     });
 
     socket.on('game_trigger', function(data) {
-        if (data.to_user != cur_user_name) return;
+        if (!data.trigger_all && data.trigger_to != cur_user_name) return;
 
-        console.log(data);
-
-        switch (data.trigger) {
-            case 'force_draw':
+        switch (data.trigger_name) {
+            case 'invert_direction':
+                $('#playersStats > tbody').children().each(function(i, li) { $('#playersStats > tbody').prepend(li); });
                 break;
-            case 'stop':
+            case 'force_draw':
+                for (var i = 0; i < data.trigger_data; i++) {
+                    setTimeout(function () {
+                        socket.emit('draw_card', { auth: auth_data }, function(drawn, drawn_card) {
+                            addCard(drawn_card.color, drawn_card.type, drawn);
+                        });
+                    }, 500 * i);
+                }
+                break;
+            case 'stopped':
+                pageLog('STOPPED');
+                showStop();
                 break;
         }
     });
@@ -239,5 +258,19 @@
                 });
             });
         });
+    }
+
+    /* $('#btnStop').click(function() {
+        showStop();
+    }); */
+
+    function showStop() {
+        $('#stop_panel').fadeIn(100, function() { 
+            $('#stop_panel').animate({ zoom: 1.2, speed: 200 }, { easing: 'swing', done: function() { 
+                    $('#stop_panel').animate({ zoom: 1.1, speed: 100 }, { easing: 'swing' });
+                } 
+            });
+        });
+        setTimeout(function() { $('#stop_panel').fadeOut(200) }, 3000);
     }
 </script>
