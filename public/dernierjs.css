@@ -326,7 +326,7 @@ label {
     z-index: -999;
 }
 .consoleBox:hover {
-    color: #565361;
+    background-color: #121019;
 }
 .consoleBox input {
     text-align: right;
@@ -336,7 +336,7 @@ label {
 }
 .consoleBox input:focus {
     outline: none;
-    background-color: #121019;
+    background-color: #1a1724;
 }
 
 .panel {
@@ -397,6 +397,10 @@ label {
     height: 500px;
     transform: translate(-50%, -50%);
 }
+.center-panel h1 {
+    font-family: 'M PLUS Rounded 1c';
+    font-size: 3em;
+}
 .stop.panel {
     color: #ff5555;
     display: none;
@@ -407,9 +411,45 @@ label {
     margin: 0;
     margin-top: 30px;
 }
-.stop.panel h1 {
-    font-family: 'M PLUS Rounded 1c';
-    font-size: 3em;
+.choosecolor.panel {
+    display: none;
+}
+.color-circle {
+    width: 310px;
+    margin: 0 auto;
+    border: 5px solid #ffffff;
+    border-radius: 50%;
+    overflow: hidden;
+    margin-top: 30px;
+}
+.btnChoose {
+    float: left;
+    height: 150px;
+    width: 150px;
+    cursor: pointer;
+    transition: 0.2s;
+}
+.btnChoose.red { background-color: #ff5555; }
+.btnChoose.red:hover { background-color: #ff4444; }
+.btnChoose.red:active { box-shadow: inset 0 0 30px #d40000; }
+.btnChoose.blue { background-color: #5555ff; }
+.btnChoose.blue:hover { background-color: #4444ff; }
+.btnChoose.blue:active { box-shadow: inset 0 0 30px #0000fc; }
+.btnChoose.green { background-color: #55aa55; }
+.btnChoose.green:hover { background-color: #33aa33; }
+.btnChoose.green:active { box-shadow: inset 0 0 30px #248524; }
+.btnChoose.yellow { background-color: #ffaa00; }
+.btnChoose.yellow:hover { background-color: #e99b00; }
+.btnChoose.yellow:active { box-shadow: inset 0 0 30px #c38200; }
+
+.full-alert.panel {
+    top: 28%;
+    width: auto;
+    height: auto;
+    max-width: 80%;
+}
+.full-alert.panel h1 {
+    margin: 0;
 }
 
 /* Custom scrollbar */

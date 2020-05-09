@@ -141,6 +141,13 @@ io.sockets.on('connection', function(socket) {
       });
     });
 
+    socket.on('choose_color', function(data, callback) {
+      if (!canExec()) return;
+      
+      io.sockets.in(data.auth.room).emit('game_trigger', { trigger_name: 'color_chosen', trigger_all: true, trigger_data: data.color });
+      callback();
+    });
+
     socket.on('disconnect', function() {
       console.log('A user disconnected' + (user_index > -1 ? ': ' + room_data.room_users[user_index].username : '.'));
     });
