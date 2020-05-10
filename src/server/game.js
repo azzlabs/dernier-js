@@ -86,7 +86,7 @@ class Game {
             deck_history: [],
             'room_users.$[].cur_deck': [],
             'room_info.invert_direction': false,
-            'room_info.cur_player':  { pos: 0, name: 'username' },
+            'room_info.cur_player':  { pos: 0, name: user_name },
         }, $inc: { 'room_info.games_played': 1 } }, callback);
     }
 
