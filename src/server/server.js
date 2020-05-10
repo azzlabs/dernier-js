@@ -50,9 +50,9 @@ io.sockets.on('connection', function(socket) {
     });
 
     socket.on('check_auth', function(auth_data, callback) {
-      rooms.firstAuth(auth_data, callback, function(room_id) {
+      rooms.firstAuth(auth_data, callback, function(new_room) {
         // Reset room on room creation
-        game.resetBoard(room_id, room_data.room_users[0].username, function() { console.log('Room created: ' + room_id); });
+        game.resetBoard(new_room.insertedId, new_room.ops[0].room_users.username, function() { console.log('Room created: ' + new_room.insertedId); });
       }, function(player, room) {
         io.sockets.in(room._id).emit('board_update', { event: 'player_join', 
                                                       player: { player_name: player.username, stats: player.stats },
@@ -73,6 +73,8 @@ io.sockets.on('connection', function(socket) {
 
     socket.on('reset_board', function(data) {
       if (!canExec()) return;
+
+      if (db_room.room_users[user_index].role != 'master') return;
 
       game.resetBoard(room_data._id, room_data.room_users[0].username, function() {
         db.findRoom({ _id: db.parseObjectId(room_data._id) }, function(db_room) {
@@ -146,6 +148,33 @@ io.sockets.on('connection', function(socket) {
       
       io.sockets.in(data.auth.room).emit('game_trigger', { trigger_name: 'color_chosen', trigger_all: true, trigger_data: data.color });
       callback();
+    });
+    
+    socket.on('request_stop', function(data) {
+      if (!canExec()) return;
+      
+      game.stopRequest(room_data._id, user_index, function() {
+        io.sockets.in(data.auth.room).emit('game_trigger', { trigger_name: 'stop_requested', trigger_all: true, trigger_data: room_data.room_users[user_index].username });
+        db.findRoom({ _id: db.parseObjectId(room_data._id) }, function(db_room) {
+          io.sockets.in(data.auth.room).emit('board_update', { event: 'change_turn', room_info: db_room.room_info });
+        });
+      });
+    });
+    
+    socket.on('yell_uno', function(data) {
+      if (!canExec()) return;
+      
+      io.sockets.in(data.auth.room).emit('game_trigger', { trigger_name: 'uno_yelled', trigger_all: true, trigger_data: room_data.room_users[user_index].username });
+    });
+    
+    socket.on('skip_turn', function(data) {
+      if (!canExec()) return;
+      
+      game.advancePlayer(room_data._id, user_index, function() {
+        db.findRoom({ _id: db.parseObjectId(room_data._id) }, function(db_room) {
+          io.sockets.in(data.auth.room).emit('board_update', { event: 'change_turn', room_info: db_room.room_info });
+        });
+      });
     });
 
     socket.on('disconnect', function() {

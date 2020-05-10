@@ -44,6 +44,9 @@ socket.emit('room', auth_data, function(err, data) {
         if (data.room_info.invert_direction) 
             $('#playersStats > tbody').children().each(function(i, li) { $('#playersStats > tbody').prepend(li); });
         $('#player_' + data.room_info.cur_player.name).addClass('active');
+        if (data.room_info.cur_player.name != cur_user_name) {
+            $('#card_row').addClass('disabled');
+        }
     }
 });
 
@@ -58,6 +61,12 @@ socket.on('board_update', function(data) {
                 duration: 200, step: function(now) { $(this).css({ transform: 'rotate(' + now + 'deg)' }); }
             });
             $('#' + data.action_by + '_cardList > .mini-card:last-child').remove();
+            if (data.room_info.cur_player.name == cur_user_name) {
+                showAlert('Your turn!');
+                $('#card_row').removeClass('disabled');
+            } else {
+                $('#card_row').addClass('disabled');
+            }
             break;
         case 'card_drawn':
             $('#' + data.action_by + '_cardList').append('<div class="mini-card"></div>');
@@ -76,9 +85,24 @@ socket.on('board_update', function(data) {
             $('#btnDraw').attr('class', 'card');
             $('#card_deck').html('');
             $('.mini-cards').html('');
+            // TODO: reverse the order if needed
+            showAlert('A new game has started!');
+            if (cur_user_role != 'master') {
+                $('#card_row').addClass('disabled');
+            } else {
+                $('#card_row').removeClass('disabled');
+            }
             break;
         case 'deck_empty':
             $('#btnDraw').attr('class', 'card inactive');
+            break;
+        case 'change_turn':
+            if (data.room_info.cur_player.name == cur_user_name) {
+                showAlert('Your turn!');
+                $('#card_row').removeClass('disabled');
+            } else {
+                $('#card_row').addClass('disabled');
+            }
             break;
     }
     for (var key in data.stats) {
@@ -90,10 +114,11 @@ socket.on('board_update', function(data) {
 
 socket.on('game_trigger', function(data) {
     if (!data.trigger_all && data.trigger_to != cur_user_name) return;
-
+    console.log(data);
     switch (data.trigger_name) {
         case 'invert_direction':
             $('#playersStats > tbody').children().each(function(i, li) { $('#playersStats > tbody').prepend(li); });
+            showAlert('Reverse!');
             break;
         case 'force_draw':
             for (var i = 0; i < data.trigger_data; i++) {
@@ -103,6 +128,7 @@ socket.on('game_trigger', function(data) {
                     });
                 }, 500 * i);
             }
+            showAlert('You drew ' + data.trigger_data + ' cards and skipped a turn!');
             break;
         case 'stopped':
             pageLog('STOPPED');
@@ -114,7 +140,15 @@ socket.on('game_trigger', function(data) {
             break;
         case 'color_chosen':
             pageLog('The color ' + data.trigger_data + ' has been chosen');
-            // showPanel('#choosecolor_panel');
+            showAlert('The color <span class="text-' + data.trigger_data + '">' + data.trigger_data + '</span> has been chosen');
+            break;
+        case 'uno_yelled':
+            pageLog(data.trigger_data + ' yelled UNO!');
+            showAlert(data.trigger_data + ': UNO!');
+            break;
+        case 'stop_requested':
+            pageLog(data.trigger_data + ': stop');
+            showAlert(data.trigger_data + ': STOP!');
             break;
     }
 });
@@ -135,6 +169,18 @@ $('#btnSend').click(function() {
 
 $('#btnReset').click(function() {
     socket.emit('reset_board', { auth: auth_data });
+});
+
+$('#btnStop').click(function() {
+    socket.emit('request_stop', { auth: auth_data });
+});
+
+$('#btnUno').click(function() {
+    socket.emit('yell_uno', { auth: auth_data });
+});
+
+$('#btnSkip').click(function() {
+    socket.emit('skip_turn', { auth: auth_data });
 });
 
 $('#btnLogout').click(function() {
@@ -209,10 +255,14 @@ function addCard(color, type, id) {
 
 function showPanel(panel_id, timeout = false) {
     $(panel_id).fadeIn(100, function() { 
-        $(panel_id).animate({ zoom: 1.2, speed: 200 }, { easing: 'swing', done: function() { 
-                $(panel_id).animate({ zoom: 1.1, speed: 100 }, { easing: 'swing' });
+        $(panel_id).animate({ zoom: 1.1, speed: 200 }, { easing: 'swing', done: function() { 
+                $(panel_id).animate({ zoom: 1, speed: 100 }, { easing: 'swing' });
             } 
         });
     });
     if (timeout !== false) setTimeout(function() { $(panel_id).fadeOut(200) }, timeout);
+}
+function showAlert(alert_text, panel_id = '#alert_panel', timeout = 2000) {
+    $(panel_id + ' > h1').html(alert_text);
+    showPanel(panel_id, timeout);
 }

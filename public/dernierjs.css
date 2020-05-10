@@ -249,10 +249,11 @@ h2 > small {
 .msgbox {
     font-weight: bold;
 }
-.msgbox.type-ok { color: #55aa55; }
-.msgbox.type-err { color: #ff5555; }
-.msgbox.type-warn { color: #ffaa00; }
-.msgbox.type-info { color: #5555ff; }
+
+.msgbox.type-err, .text-red { color: #ff5555; }
+.msgbox.type-ok, .text-green { color: #55aa55; }
+.msgbox.type-warn, .text-yellow { color: #ffaa00; }
+.msgbox.type-info, .text-blue { color: #5555ff; }
 
 /* Forms */
 input[type=text], input[type=email], input[type=password] {
@@ -446,10 +447,22 @@ label {
     top: 28%;
     width: auto;
     height: auto;
-    max-width: 80%;
+    max-width: 90%;
+    display: none;
 }
 .full-alert.panel h1 {
-    margin: 0;
+    margin: 0 15px;
+}
+
+.cards-row.disabled {
+    opacity: 30%;
+}
+.cards-row.disabled .block-overlay {
+    position: absolute;
+    top: 50%;
+    width: 100%;
+    height: 45%;
+    cursor: not-allowed;
 }
 
 /* Custom scrollbar */

@@ -86,7 +86,7 @@ class Game {
             deck_history: [],
             'room_users.$[].cur_deck': [],
             'room_info.invert_direction': false,
-            'room_info.cur_player':  { pos: 0, name: user_name },
+            'room_info.cur_player':  { pos: 0, name: 'username' },
         }, $inc: { 'room_info.games_played': 1 } }, callback);
     }
 
@@ -101,6 +101,27 @@ class Game {
         } else {
             return next;
         }
+    }
+
+    advancePlayer(room_id, user_index, callback) {
+        const self = this;
+        this.db.findRoom({ _id: self.db.parseObjectId(room_id) }, function(db_room) { 
+            if (db_room.room_users[user_index].role != 'master' && db_room.room_info.cur_player.pos != user_index) return;
+
+            const next_player = self.getNextPlayer(db_room);
+            self.db.updateRoom({ _id: self.db.parseObjectId(room_id) }, 
+                { $set: { 'room_info.cur_player': { pos: next_player, name: db_room.room_users[next_player].username } } }, callback
+            );
+        });
+    }
+
+    stopRequest(room_id, user_index, callback) {
+        const self = this;
+        this.db.findRoom({ _id: self.db.parseObjectId(room_id) }, function(db_room) { 
+            self.db.updateRoom({ _id: self.db.parseObjectId(room_id) }, 
+                { $set: { 'room_info.cur_player': { pos: user_index, name: db_room.room_users[user_index].username } } }, callback
+            );
+        });
     }
 }
 

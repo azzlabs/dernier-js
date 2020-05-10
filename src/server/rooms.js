@@ -54,6 +54,22 @@ class Rooms {
     firstAuth(auth_data, callback, on_newRoom, on_newPlayer) {
         const self = this;
 
+        // Controlli input
+        if (!this.testInput(auth_data.room_name, true)) {
+            callback(false, 'err', `The room name must be longer than 3 characters and shorter (or equal) than 20 chars.<br> 
+                It also can contain only uppercase or lowecase letters, numbers or the symbols "-" or "_"`);
+            return;
+        }
+        if (!this.testInput(auth_data.user_name, true)) {
+            callback(false, 'err', `The user name must be longer than 3 characters and shorter (or equal) than 20 chars.<br> 
+                It also can contain only uppercase or lowecase letters, numbers or the symbols "-" or "_"`);
+            return;
+        }
+        if (!this.testInput(auth_data.user_pw)) {
+            callback(false, 'err', `The user password must be longer than 3 characters and shorter (or equal) than 20 chars.`);
+            return;
+        }
+
         if (auth_data.action == 'joinroom') {
             this.db.findRoom({ room_name: auth_data.room_name }, function(db_room) {
                 if (db_room) {
@@ -111,7 +127,7 @@ class Rooms {
                             skip_next: false
                         }
                     }, function(doc) {
-                        on_newRoom(doc.insertedId);
+                        on_newRoom(doc);
                         callback({ room_id: doc.insertedId, token: user_token }, 'ok', 'Created room');
                     });
                 }
@@ -122,6 +138,14 @@ class Rooms {
     getHash(string, method = 'sha256') {
         const crypto = require('crypto');
         return crypto.createHash(method).update(string).digest('hex');
+    }
+
+    testInput(string, test_regex = false) {
+        if (string < 3 || string >= 20) return false;
+        if (test_regex) {
+            const regex = RegExp('[^A-Za-z0-9-_]');
+            return !regex.test(string);
+        } else return true;
     }
 }
 
