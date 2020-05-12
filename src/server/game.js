@@ -77,20 +77,32 @@ class Game {
         });
     }
 
-    resetBoard(room_id, user_name, callback) {
-        var deck = [];
-        for (var i = 0; i < this.cards.length; i++) deck[i] = i;
-        this.db.updateRoom({ _id: this.db.parseObjectId(room_id) }, { $set: { 
-            deck_status: deck, 
-            deck_remaining: deck.length,
-            deck_history: [],
-            'room_users.$[].cur_deck': [],
-            'room_info.invert_direction': false,
-            'room_info.cur_player':  { pos: 0, name: user_name },
-        }, $inc: { 'room_info.games_played': 1 } }, callback);
+    resetBoard(room_id, callback) {
+        const self = this;
+
+        this.db.findRoom({ _id: this.db.parseObjectId(room_id) }, function(old_room) {
+            var deck = [];
+            for (var i = 0; i < self.cards.length; i++) deck[i] = i;
+
+            for (var i = 0; i < old_room.room_users.length; i++) {
+                old_room.room_users[i].cur_deck = [];
+                // Give 8 cars to each player on room reset
+                for (var j = 0; j < 8; j++) 
+                    old_room.room_users[i].cur_deck.push(deck.splice(Math.floor(Math.random() * deck.length), 1)[0]);
+            }
+            self.db.updateRoom({ _id: self.db.parseObjectId(room_id) }, { $set: { 
+                deck_status: deck, 
+                deck_remaining: deck.length,
+                deck_history: [],
+                room_users: old_room.room_users,
+                'room_info.invert_direction': false,
+                'room_info.cur_player':  { pos: 0, name: old_room.room_users[0].username },
+            }, $inc: { 'room_info.games_played': 1 } }, callback);
+        });
     }
 
     getNextPlayer(db_room, skip_next = false) {
+        if (db_room.room_users.length == 1) return 0;
         const n_players = db_room.room_users.length;
         const next = db_room.room_info.cur_player.pos + ((db_room.room_info.invert_direction ? '-1' : '1') * (skip_next ? '2' : '1'));
 

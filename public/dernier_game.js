@@ -84,14 +84,30 @@ socket.on('board_update', function(data) {
             $('#last_card').html(genCard('', '', '-1', 'inactive'));
             $('#btnDraw').attr('class', 'card');
             $('#card_deck').html('');
-            $('.mini-cards').html('');
-            // TODO: reverse the order if needed
-            showAlert('A new game has started!');
-            if (cur_user_role != 'master') {
+            $('#playersStats').html('');
+            data.players.forEach(function(p) {
+                var cards = '';
+                for (var i = 0; i < p.cards; i++) cards += '<div class="mini-card"></div>';
+                $('#playersStats').append(`<tr>
+                    <td class="infos">
+                        <div class="name" id="player_${p.player_name}">${p.player_name}</div>
+                        <div class="stats">${p.stats.won} won</div>
+                    </td>
+                    <td class="mini-cards" id="${p.player_name}_cardList">${cards}</td>
+                </tr>`);
+            });
+            $('#player_' + data.room_info.cur_player.name).addClass('active');
+            socket.emit('request_deck', { auth: auth_data }, function(cur_deck) {
+                cur_deck.forEach(function(s) {
+                    addCard(s.color, s.type, s.id);
+                });
+            });
+            if (cur_user_name != data.room_info.cur_player.name) {
                 $('#card_row').addClass('disabled');
             } else {
                 $('#card_row').removeClass('disabled');
             }
+            showAlert('A new game has started!');
             break;
         case 'deck_empty':
             $('#btnDraw').attr('class', 'card inactive');
@@ -148,7 +164,7 @@ socket.on('game_trigger', function(data) {
             break;
         case 'stop_requested':
             pageLog(data.trigger_data + ': stop');
-            showAlert(data.trigger_data + ': STOP!');
+            showAlert(data.trigger_data + ' yelled STOP!');
             break;
     }
 });

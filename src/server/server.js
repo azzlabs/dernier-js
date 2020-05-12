@@ -52,7 +52,7 @@ io.sockets.on('connection', function(socket) {
     socket.on('check_auth', function(auth_data, callback) {
       rooms.firstAuth(auth_data, callback, function(new_room) {
         // Reset room on room creation
-        game.resetBoard(new_room.insertedId, new_room.ops[0].room_users.username, function() { console.log('Room created: ' + new_room.insertedId); });
+        game.resetBoard(new_room.insertedId, function() { console.log('Room created: ' + new_room.insertedId); });
       }, function(player, room) {
         io.sockets.in(room._id).emit('board_update', { event: 'player_join', 
                                                       player: { player_name: player.username, stats: player.stats },
@@ -74,17 +74,21 @@ io.sockets.on('connection', function(socket) {
     socket.on('reset_board', function(data) {
       if (!canExec()) return;
 
-      if (db_room.room_users[user_index].role != 'master') return;
+      if (room_data.room_users[user_index].role != 'master') return;
 
-      game.resetBoard(room_data._id, room_data.room_users[0].username, function() {
+      game.resetBoard(room_data._id, function() {
         db.findRoom({ _id: db.parseObjectId(room_data._id) }, function(db_room) {
-          io.sockets.in(data.auth.room).emit('board_update', { event: 'reset_room',  stats: { Players: db_room.room_users.length + 1,
+          var players = [];
+          db_room.room_users.forEach(player => {
+            players.push({ player_name: player.username, cards: player.cur_deck.length, stats: player.stats });
+          });
+          io.sockets.in(room_data._id).emit('board_update', { event: 'reset_room',  stats: { Players: db_room.room_users.length + 1,
                                                                                               Remaining: db_room.deck_remaining,
                                                                                               Used: db_room.deck_history.length,
                                                                                               Players: db_room.room_users.length,
                                                                                               Games: db_room.room_info.games_played },
-                                                                                            room_info: db_room.room_info });
-          io.sockets.in(data.auth.room).emit('message_in', room_data.room_users[user_index].username + ' reset the room');
+                                                                                            room_info: db_room.room_info, players: players });
+          io.sockets.in(room_data._id).emit('message_in', room_data.room_users[user_index].username + ' reset the room');
         });
       });
     });
@@ -94,7 +98,7 @@ io.sockets.on('connection', function(socket) {
 
       game.useCard(room_data._id, user_index, data.used_card_id, function(card_id, used_card, triggers) {
         db.findRoom({ _id: db.parseObjectId(room_data._id) }, function(db_room) {
-          io.sockets.in(data.auth.room).emit('board_update', { event: 'card_used', 
+          io.sockets.in(room_data._id).emit('board_update', { event: 'card_used', 
                                                                 stats: { Players: db_room.room_users.length + 1,
                                                                         Remaining: db_room.deck_remaining,
                                                                         Used: db_room.deck_history.length,
@@ -104,9 +108,9 @@ io.sockets.on('connection', function(socket) {
                                                                 used_card: used_card, 
                                                                 action_by: room_data.room_users[user_index].username });
           triggers.forEach(trigger => {
-            io.sockets.in(data.auth.room).emit('game_trigger', trigger);
+            io.sockets.in(room_data._id).emit('game_trigger', trigger);
           });
-          io.sockets.in(data.auth.room).emit('message_in', room_data.room_users[user_index].username + ' used a card');
+          io.sockets.in(room_data._id).emit('message_in', room_data.room_users[user_index].username + ' used a card');
           callback();
         });
       });
@@ -119,8 +123,8 @@ io.sockets.on('connection', function(socket) {
         db.findRoom({ _id: db.parseObjectId(room_data._id) }, function(db_room) {
           if (drawn != -1) {
             callback(drawn, drawn_card);
-            io.sockets.in(data.auth.room).emit('message_in', room_data.room_users[user_index].username + ' drew a card');
-            io.sockets.in(data.auth.room).emit('board_update', { event: 'card_drawn', 
+            io.sockets.in(room_data._id).emit('message_in', room_data.room_users[user_index].username + ' drew a card');
+            io.sockets.in(room_data._id).emit('board_update', { event: 'card_drawn', 
                                                                   stats: { Players: db_room.room_users.length + 1,
                                                                     Remaining: db_room.deck_remaining,
                                                                     Used: db_room.deck_history.length,
@@ -129,8 +133,8 @@ io.sockets.on('connection', function(socket) {
                                                                   room_info: db_room.room_info,
                                                                   action_by: room_data.room_users[user_index].username });
           } else {
-            io.sockets.in(data.auth.room).emit('message_in', 'Deck is empty!');
-            io.sockets.in(data.auth.room).emit('board_update', { event: 'deck_empty',
+            io.sockets.in(room_data._id).emit('message_in', 'Deck is empty!');
+            io.sockets.in(room_data._id).emit('board_update', { event: 'deck_empty',
                                                                   stats: { Players: db_room.room_users.length + 1,
                                                                     Remaining: db_room.deck_remaining,
                                                                     Used: db_room.deck_history.length,
@@ -146,17 +150,29 @@ io.sockets.on('connection', function(socket) {
     socket.on('choose_color', function(data, callback) {
       if (!canExec()) return;
       
-      io.sockets.in(data.auth.room).emit('game_trigger', { trigger_name: 'color_chosen', trigger_all: true, trigger_data: data.color });
+      io.sockets.in(room_data._id).emit('game_trigger', { trigger_name: 'color_chosen', trigger_all: true, trigger_data: data.color });
       callback();
+    });
+
+    socket.on('request_deck', function(data, callback) {
+      if (!canExec(false)) return;
+      
+      db.findRoom({ _id: db.parseObjectId(room_data._id) }, function(db_room) {
+        var cards = [];
+        db_room.room_users[user_index].cur_deck.forEach(card_id => {
+          cards.push({ id: card_id, type: game.cards[card_id].type, color: game.cards[card_id].color });
+        });
+        callback(cards);
+      });
     });
     
     socket.on('request_stop', function(data) {
       if (!canExec()) return;
       
       game.stopRequest(room_data._id, user_index, function() {
-        io.sockets.in(data.auth.room).emit('game_trigger', { trigger_name: 'stop_requested', trigger_all: true, trigger_data: room_data.room_users[user_index].username });
+        io.sockets.in(room_data._id).emit('game_trigger', { trigger_name: 'stop_requested', trigger_all: true, trigger_data: room_data.room_users[user_index].username });
         db.findRoom({ _id: db.parseObjectId(room_data._id) }, function(db_room) {
-          io.sockets.in(data.auth.room).emit('board_update', { event: 'change_turn', room_info: db_room.room_info });
+          io.sockets.in(room_data._id).emit('board_update', { event: 'change_turn', room_info: db_room.room_info });
         });
       });
     });
@@ -164,7 +180,7 @@ io.sockets.on('connection', function(socket) {
     socket.on('yell_uno', function(data) {
       if (!canExec()) return;
       
-      io.sockets.in(data.auth.room).emit('game_trigger', { trigger_name: 'uno_yelled', trigger_all: true, trigger_data: room_data.room_users[user_index].username });
+      io.sockets.in(room_data._id).emit('game_trigger', { trigger_name: 'uno_yelled', trigger_all: true, trigger_data: room_data.room_users[user_index].username });
     });
     
     socket.on('skip_turn', function(data) {
@@ -172,7 +188,7 @@ io.sockets.on('connection', function(socket) {
       
       game.advancePlayer(room_data._id, user_index, function() {
         db.findRoom({ _id: db.parseObjectId(room_data._id) }, function(db_room) {
-          io.sockets.in(data.auth.room).emit('board_update', { event: 'change_turn', room_info: db_room.room_info });
+          io.sockets.in(room_data._id).emit('board_update', { event: 'change_turn', room_info: db_room.room_info });
         });
       });
     });
