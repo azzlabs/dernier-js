@@ -20,7 +20,7 @@ Once a player has no cards remaining, the game round is over, points are scored,
 
  **Action Cards:**  Besides the number cards, there are several other cards that help mix up the game. These are called Action or Symbol cards.
 
-![UNO action cards](/public/dernier_cards.png)
+![UNO action cards ><](/public/dernier_cards.png)
 
 * **Reverse**  – If going clockwise, switch to counterclockwise or vice versa. It can only be played on a card that matches by color, or on another Reverse card. If turned up at the beginning of play, the dealer goes first, and the player to the dealer’s right is next (normally it would be the player to the dealer’s left).
 * **Skip**  – When a player places this card, the next player has to skip their turn. It can only be played on a card that matches by color, or on another Skip card. If turned up at the beginning of play, the first player (to the dealer’s left) loses his/her turn. The next player to that player’s right starts the game instead.

@@ -1,7 +1,7 @@
 # Welcome to Dernier-JS!
 ### Totally not a UNO ripoff
 
-&nbsp;
+![UNO action cards >](/public/dernier_ico.png)
 
 As the subtitle suggests, this is basically a ripoff of the UNO card game. This offers you a virtual board where you can play UNO with your friends.
 To start a game, you must create a new room with a unique name and password (the password field can be also left empty). You can then share your room name and password with your friends, and they can then join using the "Join room" button. Each player must have his own unique username and his personal password.

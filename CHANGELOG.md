@@ -6,7 +6,6 @@
 &nbsp;
 
 ## To-Do list:
-* Delete unused rooms
 * Fix CSS and add support for all monitors
 * Add support for mobile
 * Add swap wildcard
