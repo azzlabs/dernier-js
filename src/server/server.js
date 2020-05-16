@@ -13,6 +13,7 @@ const md = new MDParser();
 // Setup an Express server
 const app = express();
 app.use('/public', express.static('public', { root: __dirname + '/../..' }));
+app.use('/favicon.ico', express.static('public/favicon.ico', { root: __dirname + '/../..' }));
 
 // Listen on port
 const port = process.env.PORT || 3000;
