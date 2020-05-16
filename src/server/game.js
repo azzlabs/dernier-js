@@ -82,18 +82,26 @@ class Game {
 
         this.db.findRoom({ _id: this.db.parseObjectId(room_id) }, function(old_room) {
             var deck = [];
+            var deck_len = self.cards.length;
             for (var i = 0; i < self.cards.length; i++) deck[i] = i;
 
             for (var i = 0; i < old_room.room_users.length; i++) {
                 old_room.room_users[i].cur_deck = [];
-                // Give 8 cars to each player on room reset
-                for (var j = 0; j < 8; j++) 
-                    old_room.room_users[i].cur_deck.push(deck.splice(Math.floor(Math.random() * deck.length), 1)[0]);
+                // Give 8 cards to each player on room reset
+                deck_len -= 8;
+                for (var j = 0; j < 8; j++) {
+                    const drawn = deck.splice(Math.floor(Math.random() * deck_len), 1)[0];
+                    deck.push(drawn);
+                    old_room.room_users[i].cur_deck.push(drawn);
+                }
             }
+
+            const first_drawn = deck[Math.floor(Math.random() * deck.length)];
+
             self.db.updateRoom({ _id: self.db.parseObjectId(room_id) }, { $set: { 
                 deck_status: deck, 
-                deck_remaining: deck.length,
-                deck_history: [],
+                deck_remaining: deck_len,
+                deck_history: [first_drawn],
                 room_users: old_room.room_users,
                 'room_info.invert_direction': false,
                 'room_info.cur_player':  { pos: 0, name: old_room.room_users[0].username },
@@ -113,6 +121,31 @@ class Game {
         } else {
             return next;
         }
+    }
+
+    reShuffleCards(room_id, user_index, callback) {
+        const self = this;
+
+        this.db.findRoom({ _id: self.db.parseObjectId(room_id) }, function(db_room) { 
+            if (db_room.room_users[user_index].role != 'master') return;
+
+            var new_deck = [];
+            for (var i = 0; i < self.cards.length; i++) new_deck[i] = i;
+            db_room.deck_remaining = self.cards.length;
+
+            for (var i = 0; i < db_room.room_users.length; i++) {
+                for (var j = 0; j < db_room.room_users[i].cur_deck.length; j++) {
+                    //console.log(new_deck.splice(new_deck.findIndex(x => x == db_room.room_users[i].cur_deck[j]), 1));
+                    const drawn = new_deck.splice(new_deck.findIndex(x => x == db_room.room_users[i].cur_deck[j]), 1)[0];
+                    new_deck.push(drawn);
+                    db_room.deck_remaining--;
+                }
+            }
+
+            self.db.updateRoom({ _id: self.db.parseObjectId(room_id) }, 
+                { $set: { deck_status: new_deck, deck_remaining: db_room.deck_remaining } }, callback
+            );
+        });
     }
 
     advancePlayer(room_id, user_index, callback) {

@@ -64,8 +64,10 @@ socket.on('board_update', function(data) {
             if (data.room_info.cur_player.name == cur_user_name) {
                 showAlert('Your turn!');
                 $('#card_row').removeClass('disabled');
+                $('#btnDraw').removeClass('disabled');
             } else {
                 $('#card_row').addClass('disabled');
+                $('#btnDraw').addClass('disabled');
             }
             break;
         case 'card_drawn':
@@ -81,7 +83,7 @@ socket.on('board_update', function(data) {
             </tr>`);
             break;
         case 'reset_room':
-            $('#last_card').html(genCard('', '', '-1', 'inactive'));
+            $('#last_card').html(genCard(data.last_used_card.color, data.last_used_card.type, '-1', ''));
             $('#btnDraw').attr('class', 'card');
             $('#card_deck').html('');
             $('#playersStats').html('');
@@ -104,8 +106,10 @@ socket.on('board_update', function(data) {
             });
             if (cur_user_name != data.room_info.cur_player.name) {
                 $('#card_row').addClass('disabled');
+                $('#btnDraw').addClass('disabled');
             } else {
                 $('#card_row').removeClass('disabled');
+                $('#btnDraw').removeClass('disabled');
             }
             showAlert('A new game has started!');
             break;
@@ -116,9 +120,15 @@ socket.on('board_update', function(data) {
             if (data.room_info.cur_player.name == cur_user_name) {
                 showAlert('Your turn!');
                 $('#card_row').removeClass('disabled');
+                $('#btnDraw').removeClass('disabled');
             } else {
                 $('#card_row').addClass('disabled');
+                $('#btnDraw').addClass('disabled');
             }
+            break;
+        case 'reshuffled':
+            showAlert('Cards re-shuffled!');
+            $('#btnDraw').attr('class', 'card');
             break;
     }
     for (var key in data.stats) {
@@ -166,6 +176,12 @@ socket.on('game_trigger', function(data) {
             pageLog(data.trigger_data + ': stop');
             showAlert(data.trigger_data + ' yelled STOP!');
             break;
+        case 'winner':
+            $('#card_row').addClass('disabled');
+            $('#btnDraw').addClass('disabled');
+            pageLog(data.trigger_data + ' won the game!');
+            showAlert(data.trigger_data + ': won!');
+            break;
     }
 });
 
@@ -199,6 +215,10 @@ $('#btnSkip').click(function() {
     socket.emit('skip_turn', { auth: auth_data });
 });
 
+$('#btnShuffle').click(function() {
+    socket.emit('shuffle_cards', { auth: auth_data });
+});
+
 $('#btnLogout').click(function() {
     sessionStorage.clear();
     pageLog('Logging out...');
@@ -212,6 +232,10 @@ function pageLog(string) {
 }
 
 $('#btnDraw').click(function() {
+    if ($(this).hasClass('disabled')) {
+        pageLog('Not your turn!');
+        return;
+    }
     socket.emit('draw_card', { auth: auth_data }, function(drawn, drawn_card) {
         addCard(drawn_card.color, drawn_card.type, drawn);
     });
@@ -264,10 +288,6 @@ function addCard(color, type, id) {
         });
     });
 }
-
-/* $('#btnStop').click(function() {
-    showStop();
-}); */
 
 function showPanel(panel_id, timeout = false) {
     $(panel_id).fadeIn(100, function() { 

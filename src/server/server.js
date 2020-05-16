@@ -82,12 +82,14 @@ io.sockets.on('connection', function(socket) {
           db_room.room_users.forEach(player => {
             players.push({ player_name: player.username, cards: player.cur_deck.length, stats: player.stats });
           });
+          const last_card = db_room.deck_history.length > 0 ? game.cards[db_room.deck_history[db_room.deck_history.length - 1]] : -1;
           io.sockets.in(room_data._id).emit('board_update', { event: 'reset_room',  stats: { Players: db_room.room_users.length + 1,
                                                                                               Remaining: db_room.deck_remaining,
                                                                                               Used: db_room.deck_history.length,
                                                                                               Players: db_room.room_users.length,
                                                                                               Games: db_room.room_info.games_played },
-                                                                                            room_info: db_room.room_info, players: players });
+                                                                                            room_info: db_room.room_info, players: players,
+                                                                                            last_used_card: last_card});
           io.sockets.in(room_data._id).emit('message_in', room_data.room_users[user_index].username + ' reset the room');
         });
       });
@@ -111,6 +113,13 @@ io.sockets.on('connection', function(socket) {
             io.sockets.in(room_data._id).emit('game_trigger', trigger);
           });
           io.sockets.in(room_data._id).emit('message_in', room_data.room_users[user_index].username + ' used a card');
+
+          if (db_room.room_users[user_index].cur_deck.length == 0) {
+            game.db.updateRoom({ _id: game.db.parseObjectId(db_room._id) }, { $inc: {[`room_users.${user_index}.stats.won`]: 1 } }, function() {
+                io.sockets.in(room_data._id).emit('game_trigger', { trigger_name: 'winner', trigger_all: true, trigger_data: db_room.room_users[user_index].username });
+            });
+          }
+
           callback();
         });
       });
@@ -152,6 +161,26 @@ io.sockets.on('connection', function(socket) {
       
       io.sockets.in(room_data._id).emit('game_trigger', { trigger_name: 'color_chosen', trigger_all: true, trigger_data: data.color });
       callback();
+    });
+
+    socket.on('shuffle_cards', function(data, callback) {
+      if (!canExec()) return;
+      
+      game.reShuffleCards(room_data._id, user_index, function() {
+        db.findRoom({ _id: db.parseObjectId(room_data._id) }, function(db_room) {
+          var players = [];
+          db_room.room_users.forEach(player => {
+            players.push({ player_name: player.username, cards: player.cur_deck.length, stats: player.stats });
+          });
+          io.sockets.in(room_data._id).emit('board_update', { event: 'reshuffled',  stats: { Players: db_room.room_users.length + 1,
+            Remaining: db_room.deck_remaining,
+            Used: db_room.deck_history.length,
+            Players: db_room.room_users.length,
+            Games: db_room.room_info.games_played },
+            room_info: db_room.room_info, players: players });
+          });
+          io.sockets.in(room_data._id).emit('message_in', 'Cards re-shuffled');
+        });
     });
 
     socket.on('request_deck', function(data, callback) {
