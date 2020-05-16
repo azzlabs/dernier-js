@@ -1,12 +1,14 @@
 const express = require('express');
 const socketio = require('socket.io');
 const dbHelper = require('./database_helper.js');
+const MDParser = require('./markdown_parser.js');
 const roomsHelper = require('./rooms.js');
 const gameHelper = require('./game.js');
 const constants = require('../shared/config.json');
 const db = new dbHelper(constants.database);
 const rooms = new roomsHelper(db, constants.pw_salts);
 const game = new gameHelper(db, constants.pw_salts);
+const md = new MDParser();
 
 // Setup an Express server
 const app = express();
@@ -30,6 +32,37 @@ app.get('/board', (req, res) => {
 
 app.get('/', function(req, res){
   res.render('template/main_template', { viewname: 'index', options: false });
+});
+
+app.get('/info', function(req, res) {
+    fs = require('fs');
+    fs.readFile('README.md', function(err, buf) {
+        if (err) {
+            res.render('template/main_template', { viewname: 'md_pages', options: err.toString() });
+        } else {
+            res.render('template/main_template', { viewname: 'md_pages', options: md.parse(buf.toString()) });
+        }
+    });
+});
+app.get('/rules', function(req, res) {
+    fs = require('fs');
+    fs.readFile('UNO_rules.md', function(err, buf) {
+        if (err) {
+            res.render('template/main_template', { viewname: 'md_pages', options: err.toString() });
+        } else {
+            res.render('template/main_template', { viewname: 'md_pages', options: md.parse(buf.toString()) });
+        }
+    });
+});
+app.get('/changelog', function(req, res) {
+    fs = require('fs');
+    fs.readFile('CHANGELOG.md', function(err, buf) {
+        if (err) {
+            res.render('template/main_template', { viewname: 'md_pages', options: err.toString() });
+        } else {
+            res.render('template/main_template', { viewname: 'md_pages', options: md.parse(buf.toString()) });
+        }
+    });
 });
 
 // Handle incoming connections from clients

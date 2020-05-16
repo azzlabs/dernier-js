@@ -470,6 +470,19 @@ label {
     cursor: not-allowed;
 }
 
+.readme.panel {
+    width: 80%;
+    padding: 20px;
+    min-height: 400px;
+    height: auto;
+}
+
+.readme.panel img {
+    max-width: 100%;
+    margin: 0 auto;
+    text-align: center;
+}
+
 /* Custom scrollbar */
 ::-webkit-scrollbar {
 	width: 8px;
@@ -484,4 +497,11 @@ label {
 }
 ::-webkit-scrollbar-thumb:hover {
 	background-color: rgba(119, 119, 119, 0.4);
+}
+
+@media screen and (max-height: 768px) {
+    /* Hotfix for monitors with less than 1080p */
+    body {
+        zoom: 0.8 !important;
+    }
 }

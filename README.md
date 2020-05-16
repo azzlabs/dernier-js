@@ -1,0 +1,22 @@
+# Welcome to Dernier-JS!
+### Totally not a UNO ripoff
+
+&nbsp;
+
+As the subtitle suggests, this is basically a ripoff of the UNO card game. This offers you a virtual board where you can play UNO with your friends.
+To start a game, you must create a new room with a unique name and password (the password field can be also left empty). You can then share your room name and password with your friends, and they can then join using the "Join room" button. Each player must have his own unique username and his personal password.
+Every room has a "**master**" player, which is the player who created the room and can perform some administrative tasks such as restarting the game.
+Once you joined a room, the game is ready to start. You can draw a card by clicking the card deck on the center-right of the screen and use a card by clicking the cards you have available on the bottom of your screen. The center-left card you see is the "discarded pile", or actually the last used card.
+On your left hand side you can find the "statistics and actions" panel, which also allows you to perform some actions:
+* The "STOP!" button stops the game and allows you to use a card (if you have the eact same one which is displayed on the discarded pile)
+* The "UNO!" button allows you to broadcast the message "UNO" to everyone, when you have only one card left
+* The "Skip turn?" allows the player to skip their turn. You can only use it if it's your turn, otherwise, if you're the master player, you make the current player skip their turn and pass it to the next one
+The master player has also access to two other buttons:
+* The "Re-shuffle cards" button virtually shuffles the user cards and replenishes the drawable cards deck
+* The "Reset board" button resets the board and starts a new game
+There is also a little chat in the right hand bottom corner if you want to chat with your friends!
+If you don't know how to play UNO, read here: [UNO rules](/rules "How to play UNO")
+
+[Read the changelog](/changelog "Read the changelog") 
+
+[<< Back to login](/ "Back to login")
