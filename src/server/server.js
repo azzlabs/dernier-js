@@ -1,16 +1,19 @@
 const express = require('express');
 const socketio = require('socket.io');
 const dbHelper = require('./database_helper.js');
+const MDParser = require('./markdown_parser.js');
 const roomsHelper = require('./rooms.js');
 const gameHelper = require('./game.js');
 const constants = require('../shared/config.json');
 const db = new dbHelper(constants.database);
 const rooms = new roomsHelper(db, constants.pw_salts);
 const game = new gameHelper(db, constants.pw_salts);
+const md = new MDParser();
 
 // Setup an Express server
 const app = express();
 app.use('/public', express.static('public', { root: __dirname + '/../..' }));
+app.use('/favicon.ico', express.static('public/favicon.ico', { root: __dirname + '/../..' }));
 
 // Listen on port
 const port = process.env.PORT || 3000;
@@ -32,6 +35,37 @@ app.get('/', function(req, res){
   res.render('template/main_template', { viewname: 'index', options: false });
 });
 
+app.get('/info', function(req, res) {
+    fs = require('fs');
+    fs.readFile('README.md', function(err, buf) {
+        if (err) {
+            res.render('template/main_template', { viewname: 'md_pages', options: err.toString() });
+        } else {
+            res.render('template/main_template', { viewname: 'md_pages', options: md.parse(buf.toString()) });
+        }
+    });
+});
+app.get('/rules', function(req, res) {
+    fs = require('fs');
+    fs.readFile('UNO_rules.md', function(err, buf) {
+        if (err) {
+            res.render('template/main_template', { viewname: 'md_pages', options: err.toString() });
+        } else {
+            res.render('template/main_template', { viewname: 'md_pages', options: md.parse(buf.toString()) });
+        }
+    });
+});
+app.get('/changelog', function(req, res) {
+    fs = require('fs');
+    fs.readFile('CHANGELOG.md', function(err, buf) {
+        if (err) {
+            res.render('template/main_template', { viewname: 'md_pages', options: err.toString() });
+        } else {
+            res.render('template/main_template', { viewname: 'md_pages', options: md.parse(buf.toString()) });
+        }
+    });
+});
+
 // Handle incoming connections from clients
 io.sockets.on('connection', function(socket) {
     var cooldown = true;
@@ -50,17 +84,21 @@ io.sockets.on('connection', function(socket) {
     });
 
     socket.on('check_auth', function(auth_data, callback) {
-      rooms.firstAuth(auth_data, callback);
+      rooms.firstAuth(auth_data, callback, function(new_room) {
+        // Reset room on room creation
+        game.resetBoard(new_room.insertedId, function() { console.log('Room created: ' + new_room.insertedId); });
+      }, function(player, room) {
+        io.sockets.in(room._id).emit('board_update', { event: 'player_join', 
+                                                      player: { player_name: player.username, stats: player.stats },
+                                                      stats: { Players: room.room_users.length + 1 } });
+      });
     });
 
     socket.on('message_out', function(msg) {
-      // console.log(msg);
+      if (!canExec()) return;
 
-      if (user_index > -1)
-      if (cooldown)
       db.findRoom({ _id: db.parseObjectId(msg.auth.room), 'room_users.token': msg.auth.token }, function(db_room) {
         if (db_room) {
-          setCooldown();
           const user = db_room.room_users.find(x => x.token == msg.auth.token);
           io.sockets.in(msg.auth.room).emit('message_in', user.username + ': ' + msg.msg);
         }
@@ -68,46 +106,167 @@ io.sockets.on('connection', function(socket) {
     });
 
     socket.on('reset_board', function(data) {
-      if (cooldown) {
-        setCooldown();
-        if (user_index > -1)
-        game.resetBoard(room_data._id, function() {
-          io.sockets.in(data.auth.room).emit('board_update', { event: 'reset_room' });
-          io.sockets.in(data.auth.room).emit('message_in', '[' + room_data.room_users[user_index].username + '] Reset room');
-        })
-      }
+      if (!canExec()) return;
+
+      if (room_data.room_users[user_index].role != 'master') return;
+
+      game.resetBoard(room_data._id, function() {
+        db.findRoom({ _id: db.parseObjectId(room_data._id) }, function(db_room) {
+          var players = [];
+          db_room.room_users.forEach(player => {
+            players.push({ player_name: player.username, cards: player.cur_deck.length, stats: player.stats });
+          });
+          const last_card = db_room.deck_history.length > 0 ? game.cards[db_room.deck_history[db_room.deck_history.length - 1]] : -1;
+          io.sockets.in(room_data._id).emit('board_update', { event: 'reset_room',  stats: { Players: db_room.room_users.length + 1,
+                                                                                              Remaining: db_room.deck_remaining,
+                                                                                              Used: db_room.deck_history.length,
+                                                                                              Players: db_room.room_users.length,
+                                                                                              Games: db_room.room_info.games_played },
+                                                                                            room_info: db_room.room_info, players: players,
+                                                                                            last_used_card: last_card});
+          io.sockets.in(room_data._id).emit('message_in', room_data.room_users[user_index].username + ' reset the room');
+        });
+      });
     });
 
     socket.on('use_card', function(data, callback) {
-      if (cooldown) {
-        setCooldown();
-        if (user_index > -1)
-        game.useCard(room_data._id, user_index, data.used_card_id, function(card_id, used_card) {
-          io.sockets.in(data.auth.room).emit('board_update', { event: 'card_used', used_card: used_card });
-          io.sockets.in(data.auth.room).emit('message_in', '[' + room_data.room_users[user_index].username + '] Card used');
+      if (!canExec()) return;
+
+      game.useCard(room_data._id, user_index, data.used_card_id, function(card_id, used_card, triggers) {
+        db.findRoom({ _id: db.parseObjectId(room_data._id) }, function(db_room) {
+          io.sockets.in(room_data._id).emit('board_update', { event: 'card_used', 
+                                                                stats: { Players: db_room.room_users.length + 1,
+                                                                        Remaining: db_room.deck_remaining,
+                                                                        Used: db_room.deck_history.length,
+                                                                        Players: db_room.room_users.length,
+                                                                        Games: db_room.room_info.games_played },
+                                                                room_info: db_room.room_info,
+                                                                used_card: used_card, 
+                                                                action_by: room_data.room_users[user_index].username });
+          triggers.forEach(trigger => {
+            io.sockets.in(room_data._id).emit('game_trigger', trigger);
+          });
+          io.sockets.in(room_data._id).emit('message_in', room_data.room_users[user_index].username + ' used a card');
+
+          if (db_room.room_users[user_index].cur_deck.length == 0) {
+            game.db.updateRoom({ _id: game.db.parseObjectId(db_room._id) }, { $inc: {[`room_users.${user_index}.stats.won`]: 1 } }, function() {
+                io.sockets.in(room_data._id).emit('game_trigger', { trigger_name: 'winner', trigger_all: true, trigger_data: db_room.room_users[user_index].username });
+            });
+          }
+
           callback();
         });
-      }
+      });
     });
 
     socket.on('draw_card', function(data, callback) {
-      if (cooldown) {
-        setCooldown();
-        if (user_index > -1)
-        game.drawCard(room_data._id, user_index, function(drawn, drawn_card) {
-          if (drawn != -1) callback(drawn, drawn_card);
-          else io.sockets.in(data.auth.room).emit('board_update', { event: 'deck_empty' });
-          io.sockets.in(data.auth.room).emit('message_in', '[' + room_data.room_users[user_index].username + '] Card drawn');
+      if (!canExec()) return;
+      
+      game.drawCard(room_data._id, user_index, function(drawn, drawn_card) {
+        db.findRoom({ _id: db.parseObjectId(room_data._id) }, function(db_room) {
+          if (drawn != -1) {
+            callback(drawn, drawn_card);
+            io.sockets.in(room_data._id).emit('message_in', room_data.room_users[user_index].username + ' drew a card');
+            io.sockets.in(room_data._id).emit('board_update', { event: 'card_drawn', 
+                                                                  stats: { Players: db_room.room_users.length + 1,
+                                                                    Remaining: db_room.deck_remaining,
+                                                                    Used: db_room.deck_history.length,
+                                                                    Players: db_room.room_users.length,
+                                                                    Games: db_room.room_info.games_played },
+                                                                  room_info: db_room.room_info,
+                                                                  action_by: room_data.room_users[user_index].username });
+          } else {
+            io.sockets.in(room_data._id).emit('message_in', 'Deck is empty!');
+            io.sockets.in(room_data._id).emit('board_update', { event: 'deck_empty',
+                                                                  stats: { Players: db_room.room_users.length + 1,
+                                                                    Remaining: db_room.deck_remaining,
+                                                                    Used: db_room.deck_history.length,
+                                                                    Players: db_room.room_users.length,
+                                                                    Games: db_room.room_info.games_played },
+                                                                  room_info: db_room.room_info
+                                                                });
+          }
         });
-      }
+      });
+    });
+
+    socket.on('choose_color', function(data, callback) {
+      if (!canExec()) return;
+      
+      io.sockets.in(room_data._id).emit('game_trigger', { trigger_name: 'color_chosen', trigger_all: true, trigger_data: data.color });
+      callback();
+    });
+
+    socket.on('shuffle_cards', function(data, callback) {
+      if (!canExec()) return;
+      
+      game.reShuffleCards(room_data._id, user_index, function() {
+        db.findRoom({ _id: db.parseObjectId(room_data._id) }, function(db_room) {
+          var players = [];
+          db_room.room_users.forEach(player => {
+            players.push({ player_name: player.username, cards: player.cur_deck.length, stats: player.stats });
+          });
+          io.sockets.in(room_data._id).emit('board_update', { event: 'reshuffled',  stats: { Players: db_room.room_users.length + 1,
+            Remaining: db_room.deck_remaining,
+            Used: db_room.deck_history.length,
+            Players: db_room.room_users.length,
+            Games: db_room.room_info.games_played },
+            room_info: db_room.room_info, players: players });
+          });
+          io.sockets.in(room_data._id).emit('message_in', 'Cards re-shuffled');
+        });
+    });
+
+    socket.on('request_deck', function(data, callback) {
+      if (!canExec(false)) return;
+      
+      db.findRoom({ _id: db.parseObjectId(room_data._id) }, function(db_room) {
+        var cards = [];
+        db_room.room_users[user_index].cur_deck.forEach(card_id => {
+          cards.push({ id: card_id, type: game.cards[card_id].type, color: game.cards[card_id].color });
+        });
+        callback(cards);
+      });
+    });
+    
+    socket.on('request_stop', function(data) {
+      if (!canExec()) return;
+      
+      game.stopRequest(room_data._id, user_index, function() {
+        io.sockets.in(room_data._id).emit('game_trigger', { trigger_name: 'stop_requested', trigger_all: true, trigger_data: room_data.room_users[user_index].username });
+        db.findRoom({ _id: db.parseObjectId(room_data._id) }, function(db_room) {
+          io.sockets.in(room_data._id).emit('board_update', { event: 'change_turn', room_info: db_room.room_info });
+        });
+      });
+    });
+    
+    socket.on('yell_uno', function(data) {
+      if (!canExec()) return;
+      
+      io.sockets.in(room_data._id).emit('game_trigger', { trigger_name: 'uno_yelled', trigger_all: true, trigger_data: room_data.room_users[user_index].username });
+    });
+    
+    socket.on('skip_turn', function(data) {
+      if (!canExec()) return;
+      
+      game.advancePlayer(room_data._id, user_index, function() {
+        db.findRoom({ _id: db.parseObjectId(room_data._id) }, function(db_room) {
+          io.sockets.in(room_data._id).emit('board_update', { event: 'change_turn', room_info: db_room.room_info });
+        });
+      });
     });
 
     socket.on('disconnect', function() {
       console.log('A user disconnected' + (user_index > -1 ? ': ' + room_data.room_users[user_index].username : '.'));
     });
 
-    function setCooldown() {
-      cooldown = false;
-      setTimeout(function() { cooldown = true; }, 100);
+    function canExec(cooldown_check = true, skip_user_check = false) {
+      if (cooldown_check) {
+        if (cooldown) {
+          cooldown = false;
+          setTimeout(function() { cooldown = true; }, 100);
+          return skip_user_check || user_index > -1;
+        } else return false;
+      } else return skip_user_check || user_index > -1;
     }
 });

@@ -1,120 +1,89 @@
-<pre class="consoleBox"><div class="msgbox" id="txtMessage"></div></pre>
-
 <div class="row">
     <div class="col col-3">
-        &nbsp;
+        <div class="panel">
+            <div class="info-panel">
+                <h2><span id="txtStatsRoomName"></span> <small>stats</small></h2>
+                <ul id="room_stats">
+                    <li><span id="txtStatsRemaining">x</span> cards remaining</li>
+                    <li><span id="txtStatsUsed">x</span> cards used</li>
+                    <li><span id="txtStatsPlayers">x</span> players</li>
+                    <li><span id="txtStatsGames">x</span> games played</li>
+                    <li>Owner: <span id="txtStatsOwner">user</span></li>
+                </ul>
+                <h3>Actions</h3>
+                <ul class="action_btns">
+                    <li><button class="btn" id="btnStop">STOP!</button> / <button class="btn" id="btnUno">UNO!</button></li>
+                    <!--li><button class="btn" id="btnSwap">Swap cards</button></li-->
+                    <li><button class="btn" id="btnSkip">Skip turn?</button></li>
+                    <li style="display: none;"><button class="btn" id="btnShuffle">Re-shuffle cards</button></li>
+                    <li style="display: none;"><button class="btn" id="btnReset">Reset board</button></li>
+                    <li><button class="btn" id="btnLogout">Logout</button></li>
+                </ul>
+            </div>
+        </div>
     </div>
     <div class="col col-6">
         <div class="card-table">
-            <div class="card inactive" id="last_card">
-                <div class="white-mark top"></div>
-                    <div class="inner">
-                        <div class="mark"></div>
-                    </div>
-                <div class="white-mark bottom"></div>
+            <!-- Last used card -->
+            <div id="last_card">
+                <div class="card inactive" id="last_card">
+                    <div class="white-mark top"></div>
+                        <div class="inner">
+                            <div class="mark"></div>
+                        </div>
+                    <div class="white-mark bottom"></div>
+                </div>
             </div>
-            <div class="card" id="btnDraw">
+            <!-- Drawable cards -->
+            <div class="card inactive" id="btnDraw">
                 <div class="white-mark top"></div>
                     <div class="inner">
-                        <div class="mark">D</div>
+                        <div class="mark">&#xe900;</div>
                     </div>
                 <div class="white-mark bottom"></div>
             </div>
         </div>
     </div>
     <div class="col col-3">
-        <button id="btnReset">Reset room</button>
+        <div class="panel">
+            <div class="players-container">
+                <table class="players" id="playersStats"></table>
+            </div>
+        </div>
     </div>
 </div>
 <div class="row">
-    <div class="col col-2">
-        &nbsp;
+    <div class="cards-row" id="card_row">
+        <div class="cards-container" id="card_deck"></div>
+        <div class="block-overlay"></div>
     </div>
-    <div class="col col-8"><div class="cards-container" id="card_deck"></div></div>
-    <div class="col col-2"></div>
 </div>
-<!--div class="join_game">
-    <input type="text" id="message" placeholder="Message"><button id="btnSend">Send</button>
-    <ul id="test" class="chatbox"></ul>
-</div-->
+
+<div class="consoleBox">
+    <pre id="txtMessage"></pre>
+    <form id="chatForm"><input type="text" placeholder="chat" autocomplete="off" id="chatBox" maxlength="50"></form>
+</div>
+
+<div class="stop panel center-panel" id="stop_panel">
+    <h1>Stop!</h1>
+    <p>&#x61;</p>
+</div>
+<div class="panel center-panel full-alert" id="alert_panel">
+    <h1></h1>
+</div>
+<div class="choosecolor panel center-panel" id="choosecolor_panel">
+    <h1>Choose a color</h1>
+    <div class="color-circle">
+        <div class="row">
+            <div class="btnChoose red" data-color="red"></div>
+            <div class="btnChoose blue" data-color="blue"></div>
+        </div>
+        <div class="row">
+            <div class="btnChoose yellow" data-color="yellow"></div>
+            <div class="btnChoose green" data-color="green"></div>
+        </div>
+    </div> 
+</div>
 
 <script src="/socket.io/socket.io.js"></script>
-<script>
-    const auth_data = { room: sessionStorage.getItem('room'), token: sessionStorage.getItem('token') };
-    const socket = io.connect({ transports: ['websocket'] });
-    socket.on('reconnect_attempt', () => { socket.io.opts.transports = ['polling', 'websocket']; });
-    /* socket.on('connect', function() { }); */
-
-    socket.emit('room', auth_data, function(err, data) {
-        if (err) {
-            pageLog('Cannot join room');
-        } else {
-            pageLog('Joined room ' + data.room);
-            data.cur_deck.forEach(function(s) {
-                addCard(s.color, s.type, s.id);
-            });
-        }
-    });
-
-    socket.on('message_in', function(data) {
-        pageLog(data);
-    });
-    socket.on('board_update', function(data) {
-        switch (data.event) {
-            case 'card_used':
-                $('#last_card > .white_mark').html(data.used_card.type);
-                $('#last_card .mark').html(data.used_card.type);
-                $('#last_card').attr('class', 'card ' + data.used_card.color);
-                break;
-            case 'reset_room':
-                $('#last_card').attr('class', 'card inactive');
-                $('#btnDraw').attr('class', 'card');
-                $('#card_deck').html('');
-                break;
-            case 'deck_empty':
-                $('#btnDraw').attr('class', 'card inactive');
-                break;
-        }
-    });
-
-    socket.on('diconnect', function(data) {
-        socket.emit('user_left', myname);
-        pageLog('Disconnected form serever');
-    });
-
-    $('#btnSend').click(function() {
-        socket.emit('message_out', { msg: $('#message').val(), auth: auth_data });
-    });
-
-    $('#btnReset').click(function() {
-        socket.emit('reset_board', { auth: auth_data });
-    });
-
-    function pageLog(string) {
-        $('#txtMessage').append(string + "\n");
-    }
-
-    $('#btnDraw').click(function() {
-        socket.emit('draw_card', { auth: auth_data }, function(drawn, drawn_card) {
-            addCard(drawn_card.color, drawn_card.type, drawn);
-        });
-    });
-
-    function addCard(color, type, id) {
-        $('#card_deck').append(`<div class="card ${color} selectable" id="card_${id}" data-cardid="${id}">
-        <div class="white-mark top">${type}</div>
-            <div class="inner">
-                <div class="mark">${type}</div>
-            </div>
-            <div class="white-mark bottom">${type}</div>
-        </div>`);
-
-        $('.card.selectable').unbind();
-        $('.card.selectable').click(function() {
-            const elem = this;
-            socket.emit('use_card', { auth: auth_data, used_card_id: $(this).attr('data-cardid') }, function() {
-                $(elem).animate({ bottom: 100, speed: 100 }, { easing: 'swing', start: function() { $(elem).fadeOut(200); } });
-            });
-        });
-    }
-</script>
+<script src="/public/dernier_game.js"></script>

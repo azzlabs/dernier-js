@@ -6,6 +6,7 @@
       <p><button class="btn" id="btnNewroom">Create a new room</button></p>
       <p>or</p>
       <p><button class="btn" id="btnJoinroom">Join a room</button></p>
+      <p style="margin-top: 80px;">Confused?<br><br><a href="/info" class="btn">Click here to learn how to play</a></p>
     </div>
     <div class="step_2">
       <h2 id="auth_form_title"></h2>
@@ -17,16 +18,17 @@
         <label>Username</label>
         <input type="text" placeholder="Username" id="user_name">
         <label>Personal password</label>
-        <input type="text" placeholder="Secret password" id="user_pw">
-        <input type="submit" value=" " id="auth_form_buton">
+        <input type="password" placeholder="Secret password" id="user_pw">
+        <input type="submit" value=" " id="auth_form_buton" class="btn">
       </form>
-      <p><span class="btn transparent" id="btnBack2">&laquo; back</span></p>
+      <p><button class="btn transparent" id="btnBack2">&laquo; back</button></p>
     </div>
     <div class="step_3">
         <div class="msgbox" id="txtMessage"></div>
-        <p><span class="btn transparent" id="btnBack3">&laquo; back</span></p>
+        <p><button class="btn transparent" id="btnBack3">&laquo; back</button></p>
     </div>
   </div>
+  <div class="by">by <a href="https://azzari.dev">azzlabs</a> & <a href="https://fratorgano.me">fratorga</a></div>
   <script src="/socket.io/socket.io.js"></script>
   <script>
     var step2_mode = '';
