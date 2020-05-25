@@ -7,8 +7,9 @@ As the subtitle suggests, this is basically a ripoff of the UNO card game. This 
 To start a game, you must create a new room with a unique name and password (the password field can be also left empty). You can then share your room name and password with your friends, and they can then join using the "Join room" button. Each player must have his own unique username and his personal password.
 Every room has a "**master**" player, which is the player who created the room and can perform some administrative tasks such as restarting the game.
 Once you joined a room, the game is ready to start. You can draw a card by clicking the card deck on the center-right of the screen and use a card by clicking the cards you have available on the bottom of your screen. The center-left card you see is the "discarded pile", or actually the last used card.
+If you draw a card and you can't use it, you can choose to skip your turn (other variants of the uno game suggest to continue drawing cards until you get a usable one) using the "Skip turn" button. If the drawable card pile gets empty, you can "re-fill" it by reshuffling the used cards with the appropriate button.
 On your left hand side you can find the "statistics and actions" panel, which also allows you to perform some actions:
-* The "STOP!" button stops the game and allows you to use a card (if you have the eact same one which is displayed on the discarded pile)
+* The "STOP!" button stops the game and allows you to use a card (if you have the exact same one which is displayed on the discarded pile)
 * The "UNO!" button allows you to broadcast the message "UNO" to everyone, when you have only one card left
 * The "Skip turn?" allows the player to skip their turn. You can only use it if it's your turn, otherwise, if you're the master player, you make the current player skip their turn and pass it to the next one
 The master player has also access to two other buttons:

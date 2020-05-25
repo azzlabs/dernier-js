@@ -27,43 +27,35 @@ const io = socketio(server);
 app.set('view engine', 'ejs');
 app.set('views', __dirname + '/views');
 
-app.get('/board', (req, res) => {
-  res.render('template/main_template', { viewname: 'board', options: false });
-});
-
 app.get('/', function(req, res){
-  res.render('template/main_template', { viewname: 'index', options: false });
+  res.render('template/main_template', { viewname: 'index', options: false, viewport: true });
 });
 
-app.get('/info', function(req, res) {
-    fs = require('fs');
-    fs.readFile('README.md', function(err, buf) {
-        if (err) {
-            res.render('template/main_template', { viewname: 'md_pages', options: err.toString() });
-        } else {
-            res.render('template/main_template', { viewname: 'md_pages', options: md.parse(buf.toString()) });
-        }
-    });
+app.get('/board', (req, res) => {
+  res.render('template/main_template', { viewname: 'board', options: false, viewport: true });
 });
-app.get('/rules', function(req, res) {
-    fs = require('fs');
-    fs.readFile('UNO_rules.md', function(err, buf) {
-        if (err) {
-            res.render('template/main_template', { viewname: 'md_pages', options: err.toString() });
-        } else {
-            res.render('template/main_template', { viewname: 'md_pages', options: md.parse(buf.toString()) });
-        }
-    });
-});
-app.get('/changelog', function(req, res) {
-    fs = require('fs');
-    fs.readFile('CHANGELOG.md', function(err, buf) {
-        if (err) {
-            res.render('template/main_template', { viewname: 'md_pages', options: err.toString() });
-        } else {
-            res.render('template/main_template', { viewname: 'md_pages', options: md.parse(buf.toString()) });
-        }
-    });
+
+app.get('/:mdfile', function(req, res) {
+  const fs = require('fs');
+  const pages = {
+    info: { viewname: 'md_pages', options: 'README.md', viewport: true },
+    rules: { viewname: 'md_pages', options: 'src/server/views/uno_rules.md', viewport: true },
+    changelog: { viewname: 'md_pages', options: 'CHANGELOG.md', viewport: true },
+    error_404: { viewname: 'md_pages', options: 'src/server/views/404.md', viewport: true }
+  };
+
+  if (!pages.hasOwnProperty(req.params.mdfile)) 
+    req.params.mdfile = 'error_404';
+
+  fs.readFile(pages[req.params.mdfile].options, function(err, buf) {
+    if (err) {
+      pages[req.params.mdfile].options = md.parse(err.toString());
+      res.render('template/main_template', pages[req.params.mdfile]);
+    } else {
+      pages[req.params.mdfile].options = md.parse(buf.toString());
+      res.render('template/main_template', pages[req.params.mdfile]);
+    }
+  });
 });
 
 // Handle incoming connections from clients
@@ -100,7 +92,8 @@ io.sockets.on('connection', function(socket) {
       db.findRoom({ _id: db.parseObjectId(msg.auth.room), 'room_users.token': msg.auth.token }, function(db_room) {
         if (db_room) {
           const user = db_room.room_users.find(x => x.token == msg.auth.token);
-          io.sockets.in(msg.auth.room).emit('message_in', user.username + ': ' + msg.msg);
+          if (msg.msg.length > 0 && msg.msg.length < 51)
+            io.sockets.in(msg.auth.room).emit('message_in', user.username + ': ' + msg.msg);
         }
       });
     });

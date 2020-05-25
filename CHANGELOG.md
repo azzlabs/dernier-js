@@ -7,7 +7,7 @@
 
 ## To-Do list:
 * Fix CSS and add support for all monitors
-* Add support for mobile
+* Add proper support for mobile
 * Add swap wildcard
 * Add empty wildcards options
 * Add +4 challenge

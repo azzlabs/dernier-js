@@ -1,0 +1,14 @@
+{
+    "name": "Dernier-JS",
+    "short_name": "Dernier",
+    "start_url": "/",
+    "display": "fullscreen",
+    "orientation": "landscape",
+    "icons": [
+      {
+        "src": "/public/dernier_ico_256x256.png",
+        "sizes": "256x256",
+        "type": "image/png"
+      }
+    ]
+  }

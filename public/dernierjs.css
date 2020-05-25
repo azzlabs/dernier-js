@@ -21,6 +21,9 @@ body {
     color: #fff;
     margin: 0;
 }
+p {
+    margin: 1em 0 0.2em 0;
+}
 a {
     color: #ffffff;
 }
@@ -531,6 +534,35 @@ label {
 @media screen and (max-height: 768px) {
     /* Hotfix for monitors with less than 1080p */
     body {
-        zoom: 0.8 !important;
+        zoom: 0.78 !important;
     }
+}
+body.smartphone {
+    overflow: hidden;
+    zoom: 0.38 !important;
+}
+body.smartphone .action_btns .btn {
+    font-size: 1.3em;
+}
+body.smartphone .action_btns, body.smartphone .action_btns li {
+    padding: 0;
+}
+body.smartphone .action_btns li::before {
+    content: '';
+}
+
+.fullscreenAlert {
+    position: absolute; 
+    top: 0; 
+    left: 0; 
+    background-color: rgba(0, 0, 0, 0.95); 
+    height: 100%; 
+    width: 100%; 
+    display: none;
+    text-align: center;
+    font-size: 6em;
+    z-index: 9999999999;
+}
+.fullscreenAlert img {
+    width: 60%;
 }
