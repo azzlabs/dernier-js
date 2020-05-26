@@ -16,6 +16,7 @@ The master player has also access to two other buttons:
 * The "Re-shuffle cards" button virtually shuffles the user cards and replenishes the drawable cards deck
 * The "Reset board" button resets the board and starts a new game
 There is also a little chat in the right hand bottom corner if you want to chat with your friends!
+If you use a card by mistake, you can withdraw it by clicking on the discarded pile. The withrawn card will go in the current hand of whoever clicks the discared pile (i.e. you can actually withdraw a card that someone else used). To get your turn back you can either click STOP or ask the master player to skip turns until your turn come up.
 If you don't know how to play UNO, read here: [UNO rules](/rules "How to play UNO")
 
 [Read the changelog](/changelog "Read the changelog") 
