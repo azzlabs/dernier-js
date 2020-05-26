@@ -361,7 +361,6 @@ label {
     bottom: 30px;
     right: 10px;
     padding: 6px;
-    background-color: rgba(23, 20, 29, 0.8);
     width: 22%;
     min-width: 300px;
     z-index: -1;
@@ -381,6 +380,7 @@ label {
 }
 .consoleBox form:hover ~ pre, .consoleBox pre:hover {
     z-index: 999;
+    background-color: rgba(23, 20, 29, 0.8);
 }
 .consoleBox input:focus {
     outline: none;

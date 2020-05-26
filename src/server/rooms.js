@@ -95,7 +95,7 @@ class Rooms {
                                     }
                                 }, function() {
                                     on_newPlayer(user, db_room);
-                                    callback({ room_id: db_room._id, token: user_token }, 'ok', 'User created. Joining room');
+                                    callback({ room_id: db_room._id, token: user_token, new_player: true }, 'ok', 'User created. Joining room');
                                 }
                             );
                         }

@@ -46,6 +46,18 @@ socket.emit('room', auth_data, function(err, data) {
         $('#player_' + data.room_info.cur_player.name).addClass('active');
         if (data.room_info.cur_player.name != cur_user_name) {
             $('#card_row').addClass('disabled');
+            $('#btnDraw').addClass('disabled');
+        }
+        if (sessionStorage.getItem('new_player')) {
+            // Give the player 8 cards if it's the first time joining the room
+            sessionStorage.removeItem('new_player');
+            for (var i = 0; i < 8; i++) {
+                setTimeout(function () {
+                    socket.emit('draw_card', { auth: auth_data }, function(drawn, drawn_card) {
+                        addCard(drawn_card.color, drawn_card.type, drawn);
+                    });
+                }, 300 * i);
+            }
         }
     }
 });
