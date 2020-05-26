@@ -60,8 +60,8 @@
 </div>
 
 <div class="consoleBox">
-    <pre id="txtMessage"></pre>
     <form id="chatForm"><input type="text" placeholder="chat" autocomplete="off" id="chatBox" maxlength="50"></form>
+    <pre id="txtMessage"></pre>
 </div>
 
 <div class="stop panel center-panel" id="stop_panel">
@@ -87,7 +87,8 @@
 
 <div class="fullscreenAlert" id="fullscreenAlert">
     <p><img src="/public/fullscreen_white.svg"></p>
-    <p>Hey! It looks like you're on mobile.<br><strong><u>Go fullscreen!</u></strong></p>
+    <p>Hey! It looks like<br> you're on mobile.<br><strong><u>Go fullscreen!</u></strong></p>
+    <p style="font-size: 0.5em; margin-top: 100px;">If you're on IOS, first shame yourself,<br>then <a href="javascript:hidefsalert()">click here</a> and rotate your screen</p>
 </div>
 
 <script src="/socket.io/socket.io.js"></script>
