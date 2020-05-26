@@ -30,7 +30,6 @@ socket.emit('room', auth_data, function(err, data) {
             addCard(s.color, s.type, s.id);
         });
         data.players.forEach(function(p) {
-            //console.log(p);
             var cards = '';
             for (var i = 0; i < p.cards; i++) cards += '<div class="mini-card"></div>';
             $('#playersStats').append(`<tr>
@@ -72,7 +71,10 @@ socket.on('board_update', function(data) {
             $('#last_card > .card').animate({ deg: Math.floor(Math.random() * 6) - 3 }, {
                 duration: 200, step: function(now) { $(this).css({ transform: 'rotate(' + now + 'deg)' }); }
             });
-            $('#' + data.action_by + '_cardList > .mini-card:last-child').remove();
+            if (data.withdrawn == true)
+                $('#' + data.action_by + '_cardList').append('<div class="mini-card"></div>');
+            else
+                $('#' + data.action_by + '_cardList > .mini-card:last-child').remove();
             if (data.room_info.cur_player.name == cur_user_name) {
                 showAlert('Your turn!');
                 $('#card_row').removeClass('disabled');
@@ -230,6 +232,12 @@ $(document).ready(function() {
 
     $('#btnShuffle').click(function() {
         socket.emit('shuffle_cards', { auth: auth_data });
+    });
+
+    $('#last_card').click(function() {
+        socket.emit('withdraw_card', { auth: auth_data }, function(withdrawn, drawn_card) {
+            if (withdrawn != -1) addCard(drawn_card.color, drawn_card.type, withdrawn);
+        });
     });
 
     $('#btnLogout').click(function() {

@@ -128,6 +128,7 @@ io.sockets.on('connection', function(socket) {
       game.useCard(room_data._id, user_index, data.used_card_id, function(card_id, used_card, triggers) {
         db.findRoom({ _id: db.parseObjectId(room_data._id) }, function(db_room) {
           io.sockets.in(room_data._id).emit('board_update', { event: 'card_used', 
+                                                                withdrawn: false,
                                                                 stats: { Players: db_room.room_users.length + 1,
                                                                         Remaining: db_room.deck_remaining,
                                                                         Used: db_room.deck_history.length,
@@ -237,6 +238,29 @@ io.sockets.on('connection', function(socket) {
       if (!canExec()) return;
       
       io.sockets.in(room_data._id).emit('game_trigger', { trigger_name: 'uno_yelled', trigger_all: true, trigger_data: room_data.room_users[user_index].username });
+    });
+
+    socket.on('withdraw_card', function(data, callback) {
+      if (!canExec()) return;
+      
+      game.withdrawCard(room_data._id, user_index, function(wdrawn_id, wdrawn_card, next_wdrawn = false, username = false) {
+        if (wdrawn_id !== -1) {
+          callback(wdrawn_id, wdrawn_card);
+          db.findRoom({ _id: db.parseObjectId(room_data._id) }, function(db_room) {
+            io.sockets.in(room_data._id).emit('board_update', { event: 'card_used', 
+                                                                withdrawn: true,
+                                                                stats: { Players: db_room.room_users.length + 1,
+                                                                        Remaining: db_room.deck_remaining,
+                                                                        Used: db_room.deck_history.length,
+                                                                        Players: db_room.room_users.length,
+                                                                        Games: db_room.room_info.games_played },
+                                                                room_info: db_room.room_info,
+                                                                used_card: (next_wdrawn !== false ? next_wdrawn : { color: 'inactive', type: ''}), 
+                                                                action_by: username });
+            io.sockets.in(room_data._id).emit('message_in', username + ' withdrew a card');
+          });
+        }
+      });
     });
     
     socket.on('skip_turn', function(data) {

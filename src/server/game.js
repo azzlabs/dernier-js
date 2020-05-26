@@ -13,15 +13,39 @@ class Game {
                 db_room.deck_status.push(drawn);
                 db_room.deck_remaining--;
     
-                self.db.updateRoom({ _id: self.db.parseObjectId(room_id) }, { $set: { 
-                    deck_status: db_room.deck_status, 
-                    deck_remaining: db_room.deck_remaining
-                }, $push: {[`room_users.${user_index}.cur_deck`]: drawn } // This hurts. A LOT
+                self.db.updateRoom({ _id: self.db.parseObjectId(room_id) }, { 
+                    $set: { 
+                        deck_status: db_room.deck_status, 
+                        deck_remaining: db_room.deck_remaining
+                    }, 
+                    $push: {[`room_users.${user_index}.cur_deck`]: drawn } // This hurts. A LOT
                 }, function() {
                     callback(drawn, self.cards[drawn]);
                 });
             } else {
                 callback(-1, false);
+            }
+        });
+    }
+
+    withdrawCard(room_id, user_index, callback) {
+        const self = this;
+
+        this.db.findRoom({ _id: self.db.parseObjectId(room_id) }, function(db_room) {
+            if (db_room.deck_history.length > 0) {
+                const withdrawn = db_room.deck_history.pop();
+                var next_drawn = -1;
+                if (db_room.deck_history.length > 0) 
+                    next_drawn = db_room.deck_history.pop();
+
+                self.db.updateRoom({ _id: self.db.parseObjectId(room_id) }, { 
+                    $pop: { deck_history: 1 }, 
+                    $push: {[`room_users.${user_index}.cur_deck`]: withdrawn } // This hurts. A LOT
+                }, function() {
+                    callback(withdrawn, self.cards[withdrawn], self.cards[next_drawn], db_room.room_users[user_index].username);
+                });
+            } else {
+                callback(-1);
             }
         });
     }

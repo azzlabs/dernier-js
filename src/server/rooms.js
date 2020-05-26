@@ -90,9 +90,7 @@ class Rooms {
                             }
 
                             self.db.updateRoom({ _id: self.db.parseObjectId(db_room._id) }, {
-                                    $push: {
-                                        room_users: user
-                                    }
+                                    $push: { room_users: user }
                                 }, function() {
                                     on_newPlayer(user, db_room);
                                     callback({ room_id: db_room._id, token: user_token, new_player: true }, 'ok', 'User created. Joining room');
