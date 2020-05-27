@@ -21,7 +21,7 @@ socket.emit('room', auth_data, function(err, data) {
             $('#btnDraw').attr('class', 'card');
         }
         if (data.last_used_card != -1) {
-            $('#last_card').html(genCard(data.last_used_card.color, data.last_used_card.type, '-1', ''));
+            $('#last_card').html(genCard(data.last_used_card.color, data.last_used_card.type, '-1', '', 'Withdraw card'));
         }
         for (var key in data.stats) {
             $('#txtStats' + key).html(data.stats[key]);
@@ -34,10 +34,10 @@ socket.emit('room', auth_data, function(err, data) {
             for (var i = 0; i < p.cards; i++) cards += '<div class="mini-card"></div>';
             $('#playersStats').append(`<tr>
                 <td class="infos">
-                    <div class="name" id="player_${p.player_name}">${p.player_name}</div>
-                    <div class="stats">${p.stats.won} won</div>
+                    <div class="name" id="player_${p.player_name}" title="Player name">${p.player_name}</div>
+                    <div class="stats" title="Player victories">${p.stats.won} won</div>
                 </td>
-                <td class="mini-cards" id="${p.player_name}_cardList">${cards}</td>
+                <td class="mini-cards" id="${p.player_name}_cardList" title="Player cards count">${cards}</td>
             </tr>`);
         });
         if (data.room_info.invert_direction) 
@@ -67,7 +67,7 @@ socket.on('message_in', function(data) {
 socket.on('board_update', function(data) {
     switch (data.event) {
         case 'card_used':
-            $('#last_card').html(genCard(data.used_card.color, data.used_card.type, '-1', ''));
+            $('#last_card').html(genCard(data.used_card.color, data.used_card.type, '-1', '', 'Withdraw card'));
             $('#last_card > .card').animate({ deg: Math.floor(Math.random() * 6) - 3 }, {
                 duration: 200, step: function(now) { $(this).css({ transform: 'rotate(' + now + 'deg)' }); }
             });
@@ -97,7 +97,7 @@ socket.on('board_update', function(data) {
             </tr>`);
             break;
         case 'reset_room':
-            $('#last_card').html(genCard(data.last_used_card.color, data.last_used_card.type, '-1', ''));
+            $('#last_card').html(genCard(data.last_used_card.color, data.last_used_card.type, '-1', '', 'Withdraw card'));
             $('#btnDraw').attr('class', 'card');
             $('#card_deck').html('');
             $('#playersStats').html('');
@@ -295,7 +295,7 @@ function pageLog(string) {
     $('#txtMessage').append(string + "\n");
 }
 
-function genCard(color, type, id, card_class = 'selectable') {
+function genCard(color, type, id, card_class = 'selectable', tooltip = 'Use card') {
     var mark_c = type;
     var mark_t = type;
     switch (type) {
@@ -304,7 +304,7 @@ function genCard(color, type, id, card_class = 'selectable') {
         case '&#x62;': mark_t = '&#xe902;'; break;
     }
 
-    return `<div class="card ${color} ${card_class}" data-cardid="${id}">
+    return `<div class="card ${color} ${card_class}" data-cardid="${id}" title="${tooltip}">
     <div class="white-mark top">${mark_t}</div>
         <div class="inner ${type}">
             <div class="mark">${mark_c}</div>
