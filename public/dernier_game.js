@@ -2,6 +2,7 @@ const auth_data = { room: sessionStorage.getItem('room'), token: sessionStorage.
 const socket = io.connect({ transports: ['websocket'] });
 var cur_user_name = null;
 var cur_user_role = null;
+var turn_timer = null;
 socket.on('reconnect_attempt', () => { socket.io.opts.transports = ['polling', 'websocket']; });
 /* socket.on('connect', function() { }); */
 
@@ -77,6 +78,8 @@ socket.on('board_update', function(data) {
                 $('#' + data.action_by + '_cardList > .mini-card:last-child').remove();
             if (data.room_info.cur_player.name == cur_user_name) {
                 showAlert('Your turn!');
+                setTurnTimer();
+
                 $('#card_row').removeClass('disabled');
                 $('#btnDraw').removeClass('disabled');
             } else {
@@ -133,6 +136,8 @@ socket.on('board_update', function(data) {
         case 'change_turn':
             if (data.room_info.cur_player.name == cur_user_name) {
                 showAlert('Your turn!');
+                setTurnTimer();
+
                 $('#card_row').removeClass('disabled');
                 $('#btnDraw').removeClass('disabled');
             } else {
@@ -228,6 +233,7 @@ $(document).ready(function() {
 
     $('#btnSkip').click(function() {
         socket.emit('skip_turn', { auth: auth_data });
+        clearTimeout(turn_timer);
     });
 
     $('#btnShuffle').click(function() {
@@ -325,6 +331,7 @@ function addCard(color, type, id) {
 
         const elem = this;
         socket.emit('use_card', { auth: auth_data, used_card_id: $(this).attr('data-cardid') }, function() {
+            clearTimeout(turn_timer);
             $(elem).animate({ bottom: 60, speed: 100 }, { easing: 'swing', start: function() { 
                     $(elem).fadeOut(200, function() { $(elem).remove(); });
                 } 
@@ -345,6 +352,16 @@ function showPanel(panel_id, timeout = false) {
 function showAlert(alert_text, panel_id = '#alert_panel', timeout = 2000) {
     $(panel_id + ' > h1').html(alert_text);
     showPanel(panel_id, timeout);
+}
+
+function setTurnTimer(ssAlert = 50, ssSkip = 10) {
+    turn_timer = setTimeout(function() { 
+        showAlert(ssSkip + ' seconds left to use a card!');
+        turn_timer = setTimeout(function() { 
+            showAlert('Time\'s up!');
+            $('#btnSkip').trigger('click');
+        }, ssSkip * 1000);
+    }, ssAlert * 1000);
 }
 
 function mobileCheck() {
@@ -396,6 +413,7 @@ function exitHandler() {
         $('#fullscreenAlert').fadeOut();
     }
 }
+
 function hidefsalert() {
     $('#fullscreenAlert').fadeOut();
 }
