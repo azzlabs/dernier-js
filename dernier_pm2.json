@@ -1,0 +1,10 @@
+{
+    "apps": [
+        {
+            "name": "dernier-js",
+            "cwd": ".",
+            "script": "npm",
+            "args": "start"
+        }
+    ]
+}

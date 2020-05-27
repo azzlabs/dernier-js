@@ -4,10 +4,11 @@ const dbHelper = require('./database_helper.js');
 const MDParser = require('./markdown_parser.js');
 const roomsHelper = require('./rooms.js');
 const gameHelper = require('./game.js');
-const constants = require('../shared/config.json');
+const Config = require('./config.js');
+const constants = new Config().config;
 const db = new dbHelper(constants.database);
-const rooms = new roomsHelper(db, constants.pw_salts);
-const game = new gameHelper(db, constants.pw_salts);
+const rooms = new roomsHelper(db, constants.salt);
+const game = new gameHelper(db);
 const md = new MDParser();
 
 // Setup an Express server
@@ -16,7 +17,7 @@ app.use('/public', express.static('public', { root: __dirname + '/../..' }));
 app.use('/favicon.ico', express.static('public/favicon.ico', { root: __dirname + '/../..' }));
 
 // Listen on port
-const port = process.env.PORT || 3000;
+const port = constants.port;
 
 const server = app.listen(port);
 console.log(`Server listening on port ${port}`);
