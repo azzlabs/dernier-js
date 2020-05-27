@@ -21,6 +21,9 @@ body {
     color: #fff;
     margin: 0;
 }
+p {
+    margin: 1em 0 0.2em 0;
+}
 a {
     color: #ffffff;
 }
@@ -346,23 +349,38 @@ label {
 .col-12.col     { width: 100%; margin-left: 0; }
 
 .consoleBox {
-    position: fixed;
-    bottom: 0;
-    right: 0;
     text-align: right;
     width: 20%;
     margin: 1em;
     color: #8e8b9a;
     z-index: -999;
 }
-.consoleBox:hover {
-    background-color: #121019;
+
+.consoleBox pre {
+    position: fixed;
+    bottom: 30px;
+    right: 10px;
+    padding: 6px;
+    width: 22%;
+    min-width: 300px;
+    z-index: -1;
 }
 .consoleBox input {
+    position: fixed;
+    bottom: 10px;
+    right: 10px;
     text-align: right;
     padding: 5px 6px;
     border-radius: 0;
     font-family: monospace;
+    background-color: rgba(23, 20, 29, 0.5);
+    width: 22%;
+    min-width: 300px;
+    border: none;
+}
+.consoleBox form:hover ~ pre, .consoleBox pre:hover {
+    z-index: 999;
+    background-color: rgba(23, 20, 29, 0.8);
 }
 .consoleBox input:focus {
     outline: none;
@@ -486,13 +504,16 @@ label {
 .cards-row.disabled {
     opacity: 30%;
 }
-.cards-row.disabled .block-overlay {
+.cards-row.disabled .card {
+    cursor: not-allowed;
+}
+/*.cards-row.disabled .block-overlay {
     position: absolute;
     top: 50%;
     width: 100%;
     height: 45%;
     cursor: not-allowed;
-}
+}*/
 
 .card.disabled {
     opacity: 30%;
@@ -531,6 +552,35 @@ label {
 @media screen and (max-height: 768px) {
     /* Hotfix for monitors with less than 1080p */
     body {
-        zoom: 0.8 !important;
+        zoom: 0.78 !important;
     }
+}
+body.smartphone {
+    overflow: hidden;
+    zoom: 0.38 !important;
+}
+body.smartphone .action_btns .btn {
+    font-size: 1.3em;
+}
+body.smartphone .action_btns, body.smartphone .action_btns li {
+    padding: 0;
+}
+body.smartphone .action_btns li::before {
+    content: '';
+}
+
+.fullscreenAlert {
+    position: absolute; 
+    top: 0; 
+    left: 0; 
+    background-color: rgba(0, 0, 0, 0.95); 
+    height: 100%; 
+    width: 100%; 
+    display: none;
+    text-align: center;
+    font-size: 5em;
+    z-index: 9999999999;
+}
+.fullscreenAlert img {
+    width: 60%;
 }

@@ -1,7 +1,7 @@
 class Rooms {
-    constructor (helper_class, salts) {
+    constructor (helper_class, salt) {
         this.db = helper_class;
-        this.salts = salts;
+        this.salt = salt;
         this.room_data = {};
         this.user_index = -1;
     }
@@ -77,25 +77,23 @@ class Rooms {
                         const found_user = db_room.room_users.find(x => x.username == auth_data.user_name);
         
                         if (found_user) {
-                            if (found_user.password == self.getHash(auth_data.user_pw + self.salts[0])) {
+                            if (found_user.password == self.getHash(auth_data.user_pw + self.salt)) {
                                 callback({ room_id: db_room._id, token: found_user.token }, 'ok', 'Joining room');
                             } else {
                                 callback(false, 'err', 'Wrong user password');
                             }
                         } else {
-                            const hashpw = self.getHash(auth_data.user_pw + self.salts[0]);
+                            const hashpw = self.getHash(auth_data.user_pw + self.salt);
                             const user_token = self.getHash(auth_data.room_name + db_room.room_users.length, 'md5');
                             const user = {
                                 username: auth_data.user_name, password: hashpw, token: user_token, role: 'player', cur_deck: [], connected: false, stats: { won: 0 }
                             }
 
                             self.db.updateRoom({ _id: self.db.parseObjectId(db_room._id) }, {
-                                    $push: {
-                                        room_users: user
-                                    }
+                                    $push: { room_users: user }
                                 }, function() {
                                     on_newPlayer(user, db_room);
-                                    callback({ room_id: db_room._id, token: user_token }, 'ok', 'User created. Joining room');
+                                    callback({ room_id: db_room._id, token: user_token, new_player: true }, 'ok', 'User created. Joining room');
                                 }
                             );
                         }
@@ -111,7 +109,7 @@ class Rooms {
                 if (db_room) {
                     callback(false, 'err', 'Room already exists');
                 } else {
-                    const hashpw = self.getHash(auth_data.user_pw + self.salts[0]);
+                    const hashpw = self.getHash(auth_data.user_pw + self.salt);
                     const user_token = self.getHash(auth_data.room_name + '0', 'md5');
 
                     self.db.insertRoom({

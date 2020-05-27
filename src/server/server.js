@@ -4,10 +4,11 @@ const dbHelper = require('./database_helper.js');
 const MDParser = require('./markdown_parser.js');
 const roomsHelper = require('./rooms.js');
 const gameHelper = require('./game.js');
-const constants = require('../shared/config.json');
+const Config = require('./config.js');
+const constants = new Config().config;
 const db = new dbHelper(constants.database);
-const rooms = new roomsHelper(db, constants.pw_salts);
-const game = new gameHelper(db, constants.pw_salts);
+const rooms = new roomsHelper(db, constants.salt);
+const game = new gameHelper(db);
 const md = new MDParser();
 
 // Setup an Express server
@@ -16,7 +17,7 @@ app.use('/public', express.static('public', { root: __dirname + '/../..' }));
 app.use('/favicon.ico', express.static('public/favicon.ico', { root: __dirname + '/../..' }));
 
 // Listen on port
-const port = process.env.PORT || 3000;
+const port = constants.port;
 
 const server = app.listen(port);
 console.log(`Server listening on port ${port}`);
@@ -27,43 +28,35 @@ const io = socketio(server);
 app.set('view engine', 'ejs');
 app.set('views', __dirname + '/views');
 
-app.get('/board', (req, res) => {
-  res.render('template/main_template', { viewname: 'board', options: false });
-});
-
 app.get('/', function(req, res){
-  res.render('template/main_template', { viewname: 'index', options: false });
+  res.render('template/main_template', { viewname: 'index', options: false, viewport: true });
 });
 
-app.get('/info', function(req, res) {
-    fs = require('fs');
-    fs.readFile('README.md', function(err, buf) {
-        if (err) {
-            res.render('template/main_template', { viewname: 'md_pages', options: err.toString() });
-        } else {
-            res.render('template/main_template', { viewname: 'md_pages', options: md.parse(buf.toString()) });
-        }
-    });
+app.get('/board', (req, res) => {
+  res.render('template/main_template', { viewname: 'board', options: false, viewport: true });
 });
-app.get('/rules', function(req, res) {
-    fs = require('fs');
-    fs.readFile('UNO_rules.md', function(err, buf) {
-        if (err) {
-            res.render('template/main_template', { viewname: 'md_pages', options: err.toString() });
-        } else {
-            res.render('template/main_template', { viewname: 'md_pages', options: md.parse(buf.toString()) });
-        }
-    });
-});
-app.get('/changelog', function(req, res) {
-    fs = require('fs');
-    fs.readFile('CHANGELOG.md', function(err, buf) {
-        if (err) {
-            res.render('template/main_template', { viewname: 'md_pages', options: err.toString() });
-        } else {
-            res.render('template/main_template', { viewname: 'md_pages', options: md.parse(buf.toString()) });
-        }
-    });
+
+app.get('/:mdfile', function(req, res) {
+  const fs = require('fs');
+  const pages = {
+    info: { viewname: 'md_pages', options: 'README.md', viewport: true },
+    rules: { viewname: 'md_pages', options: 'src/server/views/uno_rules.md', viewport: true },
+    changelog: { viewname: 'md_pages', options: 'CHANGELOG.md', viewport: true },
+    error_404: { viewname: 'md_pages', options: 'src/server/views/404.md', viewport: true }
+  };
+
+  if (!pages.hasOwnProperty(req.params.mdfile)) 
+    req.params.mdfile = 'error_404';
+
+  fs.readFile(pages[req.params.mdfile].options, function(err, buf) {
+    if (err) {
+      pages[req.params.mdfile].options = md.parse(err.toString());
+      res.render('template/main_template', pages[req.params.mdfile]);
+    } else {
+      pages[req.params.mdfile].options = md.parse(buf.toString());
+      res.render('template/main_template', pages[req.params.mdfile]);
+    }
+  });
 });
 
 // Handle incoming connections from clients
@@ -100,7 +93,8 @@ io.sockets.on('connection', function(socket) {
       db.findRoom({ _id: db.parseObjectId(msg.auth.room), 'room_users.token': msg.auth.token }, function(db_room) {
         if (db_room) {
           const user = db_room.room_users.find(x => x.token == msg.auth.token);
-          io.sockets.in(msg.auth.room).emit('message_in', user.username + ': ' + msg.msg);
+          if (msg.msg.length > 0 && msg.msg.length < 51)
+            io.sockets.in(msg.auth.room).emit('message_in', user.username + ': ' + msg.msg);
         }
       });
     });
@@ -135,6 +129,7 @@ io.sockets.on('connection', function(socket) {
       game.useCard(room_data._id, user_index, data.used_card_id, function(card_id, used_card, triggers) {
         db.findRoom({ _id: db.parseObjectId(room_data._id) }, function(db_room) {
           io.sockets.in(room_data._id).emit('board_update', { event: 'card_used', 
+                                                                withdrawn: false,
                                                                 stats: { Players: db_room.room_users.length + 1,
                                                                         Remaining: db_room.deck_remaining,
                                                                         Used: db_room.deck_history.length,
@@ -244,6 +239,29 @@ io.sockets.on('connection', function(socket) {
       if (!canExec()) return;
       
       io.sockets.in(room_data._id).emit('game_trigger', { trigger_name: 'uno_yelled', trigger_all: true, trigger_data: room_data.room_users[user_index].username });
+    });
+
+    socket.on('withdraw_card', function(data, callback) {
+      if (!canExec()) return;
+      
+      game.withdrawCard(room_data._id, user_index, function(wdrawn_id, wdrawn_card, next_wdrawn = false, username = false) {
+        if (wdrawn_id !== -1) {
+          callback(wdrawn_id, wdrawn_card);
+          db.findRoom({ _id: db.parseObjectId(room_data._id) }, function(db_room) {
+            io.sockets.in(room_data._id).emit('board_update', { event: 'card_used', 
+                                                                withdrawn: true,
+                                                                stats: { Players: db_room.room_users.length + 1,
+                                                                        Remaining: db_room.deck_remaining,
+                                                                        Used: db_room.deck_history.length,
+                                                                        Players: db_room.room_users.length,
+                                                                        Games: db_room.room_info.games_played },
+                                                                room_info: db_room.room_info,
+                                                                used_card: (next_wdrawn !== false ? next_wdrawn : { color: 'inactive', type: ''}), 
+                                                                action_by: username });
+            io.sockets.in(room_data._id).emit('message_in', username + ' withdrew a card');
+          });
+        }
+      });
     });
     
     socket.on('skip_turn', function(data) {
