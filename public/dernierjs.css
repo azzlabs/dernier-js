@@ -569,6 +569,33 @@ body.smartphone .action_btns li::before {
     content: '';
 }
 
+.volume-ico {
+    position: absolute; 
+    bottom: 15px;
+    left: 15px;
+    font-family: 'Dernier';
+    font-size: 25px;
+    cursor: pointer;
+    user-select: none;
+    color: rgba(255, 255, 255, 0.5);
+    transition: 0.4s;
+}
+.volume-ico:hover {
+    color: rgba(255, 255, 255, 0.8);
+}
+.volume-ico:active {
+    color: rgba(255, 255, 255, 1);
+}
+.link-icon {
+    font-family: 'Dernier';
+    font-size: 0.8em;
+    cursor: pointer;
+    user-select: none;
+}
+body.smartphone .volume-ico { 
+    display: none;
+}
+
 .fullscreenAlert {
     position: absolute; 
     top: 0; 

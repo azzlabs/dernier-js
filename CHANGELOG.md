@@ -1,5 +1,12 @@
 # Changelog
 
+### Dernier v1.2
+* Added sounds
+* Added "share room link" button
+* Bugfixes
+
+&nbsp;
+
 ### Dernier v1.1
 * Upgraded the discared pile: you can now get your card back if you use the wrong card
 * Added turn timeout (60 seconds)

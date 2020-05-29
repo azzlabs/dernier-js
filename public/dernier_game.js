@@ -3,6 +3,7 @@ const socket = io.connect({ transports: ['websocket'] });
 var cur_user_name = null;
 var cur_user_role = null;
 var turn_timer = null;
+var cur_volume = 0.3;
 socket.on('reconnect_attempt', () => { socket.io.opts.transports = ['polling', 'websocket']; });
 /* socket.on('connect', function() { }); */
 
@@ -78,6 +79,7 @@ socket.on('board_update', function(data) {
                 $('#' + data.action_by + '_cardList > .mini-card:last-child').remove();
             if (data.room_info.cur_player.name == cur_user_name) {
                 showAlert('Your turn!');
+                woosh1_sound.play();
                 setTurnTimer();
 
                 $('#card_row').removeClass('disabled');
@@ -128,6 +130,7 @@ socket.on('board_update', function(data) {
                 $('#card_row').removeClass('disabled');
                 $('#btnDraw').removeClass('disabled');
             }
+            clearTimeout(turn_timer);
             showAlert('A new game has started!');
             break;
         case 'deck_empty':
@@ -136,6 +139,7 @@ socket.on('board_update', function(data) {
         case 'change_turn':
             if (data.room_info.cur_player.name == cur_user_name) {
                 showAlert('Your turn!');
+                woosh1_sound.play();
                 setTurnTimer();
 
                 $('#card_row').removeClass('disabled');
@@ -178,6 +182,7 @@ socket.on('game_trigger', function(data) {
         case 'stopped':
             pageLog('STOPPED');
             showPanel('#stop_panel', 3000);
+            stop_sound.play();
             break;
         case 'choose_color':
             pageLog('Choose a color');
@@ -240,9 +245,19 @@ $(document).ready(function() {
         socket.emit('shuffle_cards', { auth: auth_data });
     });
 
+    $('#changeVolume').click(function() {
+        if (cur_volume > 0.5) { $(this).html('&#xe903;'); cur_volume = 0; }
+        else if (cur_volume > 0.2) { $(this).html('&#xe905;'); cur_volume = 0.8; }
+        else if (cur_volume > -1) { $(this).html('&#xe904;'); cur_volume = 0.3; }
+        console.log(cur_volume);
+    });
+
     $('#last_card').click(function() {
         socket.emit('withdraw_card', { auth: auth_data }, function(withdrawn, drawn_card) {
-            if (withdrawn != -1) addCard(drawn_card.color, drawn_card.type, withdrawn);
+            if (withdrawn != -1) {
+                addCard(drawn_card.color, drawn_card.type, withdrawn);
+                woosh2_sound.play();
+            }
         });
     });
 
@@ -255,10 +270,12 @@ $(document).ready(function() {
     $('#btnDraw').click(function() {
         if ($(this).hasClass('disabled')) {
             pageLog('Not your turn!');
+            stop_sound.play();
             return;
         }
         socket.emit('draw_card', { auth: auth_data }, function(drawn, drawn_card) {
             addCard(drawn_card.color, drawn_card.type, drawn);
+            woosh2_sound.play();
         });
     });
 
@@ -268,6 +285,21 @@ $(document).ready(function() {
             $('#choosecolor_panel').fadeOut();
             pageLog('You choose ' + color);
         });
+    });
+
+    $('#icoLink').click(function() {
+        const link = window.location.origin + '/join/' + auth_data.room;
+        $('#sharelink_panel').fadeIn();
+        $('#txtShareLink').val(link);
+        pageLog(link);
+    });
+
+    $('#btnShareLink').click(function() {
+        /* Select the text field */
+        $('#txtShareLink').select();
+        /* Copy the text inside the text field */
+        document.execCommand('copy');
+        $('#sharelink_panel').fadeOut();
     });
 
     $('#chatForm').submit(function(e) {
@@ -326,12 +358,14 @@ function addCard(color, type, id) {
     $('.card.selectable').click(function() {
         if ($(this).parent().parent().hasClass('disabled')) {
             pageLog('Not your turn!');
+            stop_sound.play();
             return;
         }
 
         const elem = this;
         socket.emit('use_card', { auth: auth_data, used_card_id: $(this).attr('data-cardid') }, function() {
             clearTimeout(turn_timer);
+            woosh2_sound.play();
             $(elem).animate({ bottom: 60, speed: 100 }, { easing: 'swing', start: function() { 
                     $(elem).fadeOut(200, function() { $(elem).remove(); });
                 } 
@@ -355,6 +389,7 @@ function showAlert(alert_text, panel_id = '#alert_panel', timeout = 2000) {
 }
 
 function setTurnTimer(ssAlert = 50, ssSkip = 10) {
+    clearTimeout(turn_timer);
     turn_timer = setTimeout(function() { 
         showAlert(ssSkip + ' seconds left to use a card!');
         turn_timer = setTimeout(function() { 
@@ -417,3 +452,25 @@ function exitHandler() {
 function hidefsalert() {
     $('#fullscreenAlert').fadeOut();
 }
+
+class gameSound {
+    constructor (src) {
+        this.sound = document.createElement('audio');
+        this.sound.src = src;
+        this.sound.setAttribute('preload', 'auto');
+        this.sound.setAttribute('controls', 'none');
+        this.sound.style.display = 'none';
+        document.body.appendChild(this.sound);
+    }
+    play() {
+        this.sound.volume = cur_volume;
+        this.sound.play();
+    }
+    stop() {
+        this.sound.pause();
+    }
+}
+
+const stop_sound = new gameSound('/public/stop.wav');
+const woosh1_sound = new gameSound('/public/woosh_1.wav');
+const woosh2_sound = new gameSound('/public/woosh_2.wav');
