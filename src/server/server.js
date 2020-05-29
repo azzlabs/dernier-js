@@ -28,8 +28,17 @@ const io = socketio(server);
 app.set('view engine', 'ejs');
 app.set('views', __dirname + '/views');
 
-app.get('/', function(req, res){
+app.get('/', function(req, res) {
   res.render('template/main_template', { viewname: 'index', options: false, viewport: true });
+});
+app.get('/join/:room_id', function(req, res) {
+  db.findRoom({ _id: db.parseObjectId(req.params.room_id) }, function(db_room) {
+    var options_return = { room_ok: false };
+    if (db_room) {
+      options_return = { room_ok: true, user: db_room.room_name, pw: db_room.room_password };
+    }
+    res.render('template/main_template', { viewname: 'index', options: options_return, viewport: true });
+  });
 });
 
 app.get('/board', (req, res) => {

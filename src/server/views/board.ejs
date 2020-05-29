@@ -2,7 +2,8 @@
     <div class="col col-3">
         <div class="panel">
             <div class="info-panel">
-                <h2><span id="txtStatsRoomName" title="Room name"></span> <small>stats</small></h2>
+                <h2><span class="link-icon" id="icoLink" title="Share room link">&#xe906;</span>
+                    <span id="txtStatsRoomName" title="Room name"></span> <small>stats</small></h2>
                 <ul id="room_stats">
                     <li><span id="txtStatsRemaining">x</span> cards remaining</li>
                     <li><span id="txtStatsUsed">x</span> cards used</li>
@@ -69,6 +70,11 @@
 </div>
 <div class="panel center-panel full-alert" id="alert_panel">
     <h1></h1>
+</div>
+<div class="panel center-panel full-alert" id="sharelink_panel">
+    <h2>Share this link!</h2>
+    <input type="text" id="txtShareLink" placeholder="Room invite link" />
+    <button class="btn" id="btnShareLink">Copy to clipboard and close</button>
 </div>
 <div class="choosecolor panel center-panel" id="choosecolor_panel">
     <h1>Choose a color</h1>

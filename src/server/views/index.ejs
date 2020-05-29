@@ -30,65 +30,87 @@
   </div>
   <div class="by">by <a href="https://azzari.dev">azzlabs</a> & <a href="https://fratorgano.me">fratorga</a></div>
   <script src="/socket.io/socket.io.js"></script>
+  <%- '<script>var options = ' + JSON.stringify(options) + '</script>' %>
   <script>
     var step2_mode = '';
-    
-    $('#btnNewroom').click(function() {
-        $('.step_1').fadeOut('1', function() {
-            $('#auth_form_title').html('Create new room');
-            $('#auth_form_buton').val('Create room');
-            step2_mode = 'newroom';
-            $('.step_2').fadeIn();
-        });
-    });
-    $('#btnJoinroom').click(function() {
-        $('.step_1').fadeOut('1', function() {
-            $('#auth_form_title').html('Join a room');
-            $('#auth_form_buton').val('Join room');
-            step2_mode = 'joinroom';
-            $('.step_2').fadeIn();
-        });
-    });
-
-    $('#btnBack2').click(function() {
-        $('.step_2').fadeOut('1', function() {
-            setTimeout(function() { $('.step_1').fadeIn(); }, 200);
-        });
-    });
-    $('#btnBack3').click(function() {
-        $('.step_3').fadeOut('1', function() {
-            setTimeout(function() { $('.step_2').fadeIn(); }, 200);
-        });
-    });
-
     var socket = io.connect();
-    $('.auth_form').submit(function(e){
-        e.preventDefault();
-        socket.emit('check_auth', {
-            room_name: $('#room_name').val(),
-            room_pw: $('#room_pw').val(),
-            user_name: $('#user_name').val(),
-            user_pw: $('#user_pw').val(),
-            action: step2_mode
-        }, function(data, err, msg) {
-            $('#txtMessage').attr('class', 'msgbox type-' + err);
-            $('#txtMessage').html(msg);
-            console.log(data);
-            // Setting access tokens for the board
-            sessionStorage.setItem('room', data.room_id);
-            sessionStorage.setItem('token', data.token);
-            if (data.hasOwnProperty('new_player') && data.new_player == true) {
-                sessionStorage.setItem('new_player', true);
+
+    $(document).ready(function() {
+        if (options !== false) {
+            if (options.room_ok !== false) {
+                $('.step_1').fadeOut('100', function() {
+                    $('#auth_form_title').html('Join a room');
+                    $('#auth_form_buton').val('Join room');
+                    $('#room_name').val(options.user);
+                    $('#room_pw').val(options.pw);
+                    step2_mode = 'joinroom';
+                    $('.step_2').fadeIn();
+                });
+            } else {
+                $('#txtMessage').attr('class', 'msgbox type-err');
+                $('#txtMessage').html('Invalid room id');
+                $('.step_1').fadeOut('100', function() {
+                    setTimeout(function() { $('.step_3').fadeIn(); }, 200);
+                });
             }
+        }
+
+        $('#btnNewroom').click(function() {
+            $('.step_1').fadeOut('1', function() {
+                $('#auth_form_title').html('Create new room');
+                $('#auth_form_buton').val('Create room');
+                step2_mode = 'newroom';
+                $('.step_2').fadeIn();
+            });
+        });
+        $('#btnJoinroom').click(function() {
+            $('.step_1').fadeOut('1', function() {
+                $('#auth_form_title').html('Join a room');
+                $('#auth_form_buton').val('Join room');
+                step2_mode = 'joinroom';
+                $('.step_2').fadeIn();
+            });
+        });
+
+        $('#btnBack2').click(function() {
             $('.step_2').fadeOut('1', function() {
-                setTimeout(function() { $('.step_3').fadeIn(); }, 200);
-                if (err == 'ok') {
-                    setTimeout(function() { window.location.href = '/board'; }, 1000);
-                }
+                setTimeout(function() { $('.step_1').fadeIn(); }, 200);
+            });
+        });
+        $('#btnBack3').click(function() {
+            $('.step_3').fadeOut('1', function() {
+                setTimeout(function() { $('.step_2').fadeIn(); }, 200);
             });
         });
         
-        return false;
+        $('.auth_form').submit(function(e){
+            e.preventDefault();
+            socket.emit('check_auth', {
+                room_name: $('#room_name').val(),
+                room_pw: $('#room_pw').val(),
+                user_name: $('#user_name').val(),
+                user_pw: $('#user_pw').val(),
+                action: step2_mode
+            }, function(data, err, msg) {
+                $('#txtMessage').attr('class', 'msgbox type-' + err);
+                $('#txtMessage').html(msg);
+                console.log(data);
+                // Setting access tokens for the board
+                sessionStorage.setItem('room', data.room_id);
+                sessionStorage.setItem('token', data.token);
+                if (data.hasOwnProperty('new_player') && data.new_player == true) {
+                    sessionStorage.setItem('new_player', true);
+                }
+                $('.step_2').fadeOut('1', function() {
+                    setTimeout(function() { $('.step_3').fadeIn(); }, 200);
+                    if (err == 'ok') {
+                        setTimeout(function() { window.location.href = '/board'; }, 1000);
+                    }
+                });
+            });
+            
+            return false;
+        });
     });
 
   </script>

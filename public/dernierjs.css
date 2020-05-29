@@ -586,7 +586,12 @@ body.smartphone .action_btns li::before {
 .volume-ico:active {
     color: rgba(255, 255, 255, 1);
 }
-
+.link-icon {
+    font-family: 'Dernier';
+    font-size: 0.8em;
+    cursor: pointer;
+    user-select: none;
+}
 body.smartphone .volume-ico { 
     display: none;
 }

@@ -287,6 +287,21 @@ $(document).ready(function() {
         });
     });
 
+    $('#icoLink').click(function() {
+        const link = window.location.origin + '/join/' + auth_data.room;
+        $('#sharelink_panel').fadeIn();
+        $('#txtShareLink').val(link);
+        pageLog(link);
+    });
+
+    $('#btnShareLink').click(function() {
+        /* Select the text field */
+        $('#txtShareLink').select();
+        /* Copy the text inside the text field */
+        document.execCommand('copy');
+        $('#sharelink_panel').fadeOut();
+    });
+
     $('#chatForm').submit(function(e) {
         e.preventDefault();
         socket.emit('message_out', { auth: auth_data, msg: $('#chatBox').val() });
