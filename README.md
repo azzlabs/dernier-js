@@ -10,6 +10,7 @@
 </p>
 
 <p align="center">
+  <a href="https://github.com/azzlabs/dernier-js/actions/workflows/ci.yml"><img src="https://github.com/azzlabs/dernier-js/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
   <img src="https://img.shields.io/badge/node-%3E%3D22.13-339933?logo=node.js&logoColor=white" alt="Node.js >= 22.13">
   <img src="https://img.shields.io/badge/socket.io-2.x-010101?logo=socket.io&logoColor=white" alt="Socket.IO 2.x">
   <img src="https://img.shields.io/badge/database-SQLite-003B57?logo=sqlite&logoColor=white" alt="SQLite">
@@ -41,6 +42,22 @@ npm start
 
 Then open [http://localhost:3000](http://localhost:3000), create a room and send the invite link to your friends.
 
+### Docker
+
+Prebuilt images for `linux/amd64` and `linux/arm64` are published on GitHub Container Registry:
+
+```bash
+docker run -d -p 3000:3000 -v dernier-data:/data ghcr.io/azzlabs/dernier-js:latest
+```
+
+Or with Docker Compose, using the [`compose.yaml`](compose.yaml) in this repo:
+
+```bash
+docker compose up -d
+```
+
+The SQLite database is stored in the `/data` volume.
+
 ### Configuration
 
 Defaults are in [`src/shared/default_config.json`](src/shared/default_config.json). You can override them with environment variables or a `.env` file:
@@ -48,7 +65,7 @@ Defaults are in [`src/shared/default_config.json`](src/shared/default_config.jso
 | Variable | Default | Description |
 | --- | --- | --- |
 | `PORT` | `3000` | HTTP port |
-| `DB_PATH` | `data/dernier.sqlite` | SQLite database file (relative paths start from the project root) |
+| `DB_PATH` | `data/dernier.sqlite` (`/data/dernier.sqlite` in Docker) | SQLite database file (relative paths start from the project root) |
 | `TRUST_PROXY` | unset | Set it when running behind a reverse proxy, so login rate limiting uses the client IP from `X-Forwarded-For` |
 
 ### Running with pm2
@@ -68,6 +85,15 @@ public/            Client-side game script, styles, fonts, images and sounds
 src/server/        Express + Socket.IO server, game logic and SQLite storage
 src/server/views/  EJS templates and the Markdown pages served by the app
 src/shared/        Card definitions and default configuration
+```
+
+## Releases
+
+Pushing a version tag (for example `v1.3.0`, matching the version in `package.json`) builds and publishes the Docker image to GHCR and creates a GitHub release.
+
+```bash
+git tag v1.3.0
+git push origin v1.3.0
 ```
 
 ## Changelog

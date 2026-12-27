@@ -1,0 +1,11 @@
+.git
+.github
+.env
+.env.*
+node_modules
+data
+docs
+*.log
+*.sqlite*
+Dockerfile
+compose.yaml
