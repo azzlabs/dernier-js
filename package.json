@@ -17,7 +17,7 @@
     "game"
   ],
   "author": "azzlabs",
-  "license": "ISC",
+  "license": "GPL-3.0-or-later",
   "engines": {
     "node": ">=22.13.0"
   },

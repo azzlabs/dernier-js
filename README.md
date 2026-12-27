@@ -12,9 +12,8 @@
 <p align="center">
   <a href="https://github.com/azzlabs/dernier-js/actions/workflows/ci.yml"><img src="https://github.com/azzlabs/dernier-js/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
   <img src="https://img.shields.io/badge/node-%3E%3D22.13-339933?logo=node.js&logoColor=white" alt="Node.js >= 22.13">
-  <img src="https://img.shields.io/badge/socket.io-2.x-010101?logo=socket.io&logoColor=white" alt="Socket.IO 2.x">
   <img src="https://img.shields.io/badge/database-SQLite-003B57?logo=sqlite&logoColor=white" alt="SQLite">
-  <img src="https://img.shields.io/badge/license-ISC-blue" alt="License: ISC">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0-blue" alt="License: GPL-3.0"></a>
 </p>
 
 <p align="center">
@@ -100,10 +99,6 @@ git push origin v1.3.0
 
 See [CHANGELOG.md](CHANGELOG.md).
 
-## Authors
-
-Made by [azzlabs](https://azzari.dev).
-
 ## License
 
-ISC
+Dernier-JS is free software, released under the [GNU General Public License v3.0 or later](LICENSE).
