@@ -1,0 +1,15 @@
+services:
+  dernier:
+    image: ghcr.io/azzlabs/dernier-js:latest
+    build: .
+    ports:
+      - "3000:3000"
+    volumes:
+      - dernier-data:/data
+    restart: unless-stopped
+    # Uncomment when running behind a reverse proxy
+    # environment:
+    #   TRUST_PROXY: "1"
+
+volumes:
+  dernier-data:

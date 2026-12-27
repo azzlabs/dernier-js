@@ -13,7 +13,7 @@
       <form class="auth_form">
         <label>Room name</label>
         <input type="text" placeholder="Room name" id="room_name">
-        <label>Room password</label>
+        <label for="room_pw">Room password</label>
         <input type="text" placeholder="Room password" id="room_pw">
         <label>Username</label>
         <input type="text" placeholder="Username" id="user_name">
@@ -28,11 +28,20 @@
         <p><button class="btn transparent" id="btnBack3">&laquo; back</button></p>
     </div>
   </div>
-  <div class="by">by <a href="https://azzari.dev">azzlabs</a> & <a href="https://fratorgano.me">fratorga</a></div>
+  <div class="by">by <a href="https://azzari.dev">azzlabs</a></div>
   <script src="/socket.io/socket.io.js"></script>
-  <%- '<script>var options = ' + JSON.stringify(options) + '</script>' %>
+  <%# "<" is escaped so that no value can close the script tag %>
+  <script>var options = <%- JSON.stringify(options).replace(/</g, '\\u003c') %>;</script>
   <script>
     var step2_mode = '';
+    var invite_code = '';
+
+    // When joining from an invite link the room password is not needed
+    function setInviteMode(code) {
+        invite_code = code;
+        $('#room_pw, label[for="room_pw"]').toggle(!code);
+        $('#room_name').prop('readonly', !!code);
+    }
     var socket = io.connect();
 
     $(document).ready(function() {
@@ -42,7 +51,7 @@
                     $('#auth_form_title').html('Join a room');
                     $('#auth_form_buton').val('Join room');
                     $('#room_name').val(options.user);
-                    $('#room_pw').val(options.pw);
+                    setInviteMode(options.invite);
                     step2_mode = 'joinroom';
                     $('.step_2').fadeIn();
                 });
@@ -56,6 +65,7 @@
         }
 
         $('#btnNewroom').click(function() {
+            setInviteMode('');
             $('.step_1').fadeOut('1', function() {
                 $('#auth_form_title').html('Create new room');
                 $('#auth_form_buton').val('Create room');
@@ -64,6 +74,7 @@
             });
         });
         $('#btnJoinroom').click(function() {
+            setInviteMode('');
             $('.step_1').fadeOut('1', function() {
                 $('#auth_form_title').html('Join a room');
                 $('#auth_form_buton').val('Join room');
@@ -90,6 +101,7 @@
                 room_pw: $('#room_pw').val(),
                 user_name: $('#user_name').val(),
                 user_pw: $('#user_pw').val(),
+                invite_code: invite_code,
                 action: step2_mode
             }, function(data, err, msg) {
                 $('#txtMessage').attr('class', 'msgbox type-' + err);
