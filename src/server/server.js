@@ -54,7 +54,7 @@ app.get('/board', (req, res) => {
 app.get('/:mdfile', function(req, res) {
   const fs = require('fs');
   const pages = {
-    info: { viewname: 'md_pages', options: 'README.md', viewport: true },
+    info: { viewname: 'md_pages', options: 'src/server/views/start.md', viewport: true },
     rules: { viewname: 'md_pages', options: 'src/server/views/uno_rules.md', viewport: true },
     changelog: { viewname: 'md_pages', options: 'CHANGELOG.md', viewport: true },
     error_404: { viewname: 'md_pages', options: 'src/server/views/404.md', viewport: true }
