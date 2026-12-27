@@ -2,23 +2,19 @@ const crypto = require('crypto');
 const cards = require('../shared/cards.json');
 
 const TOKEN_REGEX = /^[a-f0-9]{64}$/;
+const INVITE_REGEX = /^[a-f0-9]{32}$/;
 const SCRYPT_KEYLEN = 32;
 
 class Rooms {
-    // legacy_salt is only used to verify (and then upgrade) password hashes created before the scrypt migration
-    constructor (helper_class, legacy_salt) {
+    constructor (helper_class) {
         this.db = helper_class;
-        this.legacy_salt = legacy_salt;
     }
 
     // Called on every room join attempt
     // on_success receives (db_room, user_index): no per-connection state is kept on this shared instance
     roomSetup(client_data, callback, on_success) {
-        const self = this;
-
         if (!client_data || typeof client_data.room !== 'string' || typeof client_data.token !== 'string' ||
             !TOKEN_REGEX.test(client_data.token)) {
-            // Legacy (predictable) tokens are rejected as well: the user has to log in again to get a new one
             callback(true, false);
             return;
         }
@@ -39,59 +35,42 @@ class Rooms {
                 return;
             }
 
-            self.ensureInviteCode(db_room, function(invite_code) {
-                const user = db_room.room_users[user_index];
-                var deck = [];
-                (user.cur_deck || []).forEach(elem => {
-                    deck.push({ id: elem, type: cards[elem].type, color: cards[elem].color });
-                });
-                const history = db_room.deck_history || [];
-                var last_card = history.length > 0 ? cards[history[history.length - 1]] : -1;
-
-                var players = [];
-                db_room.room_users.forEach(player => {
-                    players.push({ player_name: player.username, cards: (player.cur_deck || []).length, stats: player.stats });
-                });
-                const owner = db_room.room_users.find(x => x.role == 'master');
-
-                callback(false, { room: db_room.room_name,
-                                    user_name: user.username,
-                                    user_role: user.role,
-                                    invite_code: invite_code,
-                                    cur_deck: deck,
-                                    room_info: db_room.room_info,
-                                    last_used_card: last_card,
-                                    players: players,
-                                    stats: {
-                                        RoomName: db_room.room_name,
-                                        Remaining: db_room.deck_remaining,
-                                        Used: history.length,
-                                        Players: db_room.room_users.length,
-                                        Games: db_room.room_info.games_played,
-                                        Owner: owner ? owner.username : ''
-                                    }});
-                on_success(db_room, user_index);
+            const user = db_room.room_users[user_index];
+            var deck = [];
+            (user.cur_deck || []).forEach(elem => {
+                deck.push({ id: elem, type: cards[elem].type, color: cards[elem].color });
             });
-        });
-    }
+            const history = db_room.deck_history || [];
+            var last_card = history.length > 0 ? cards[history[history.length - 1]] : -1;
 
-    // Rooms created before invite codes existed get one the first time a member opens the board
-    ensureInviteCode(db_room, callback) {
-        if (typeof db_room.invite_code === 'string') {
-            callback(db_room.invite_code);
-            return;
-        }
-        const invite_code = this.randomToken(16);
-        this.db.updateRoom({ _id: db_room._id, invite_code: { $exists: false } }, { $set: { invite_code: invite_code } }, () => {
-            // Re-read in case another member generated it concurrently
-            this.db.findRoom({ _id: db_room._id }, function(room) {
-                callback(room && room.invite_code ? room.invite_code : invite_code);
+            var players = [];
+            db_room.room_users.forEach(player => {
+                players.push({ player_name: player.username, cards: (player.cur_deck || []).length, stats: player.stats });
             });
+            const owner = db_room.room_users.find(x => x.role == 'master');
+
+            callback(false, { room: db_room.room_name,
+                                user_name: user.username,
+                                user_role: user.role,
+                                invite_code: db_room.invite_code,
+                                cur_deck: deck,
+                                room_info: db_room.room_info,
+                                last_used_card: last_card,
+                                players: players,
+                                stats: {
+                                    RoomName: db_room.room_name,
+                                    Remaining: db_room.deck_remaining,
+                                    Used: history.length,
+                                    Players: db_room.room_users.length,
+                                    Games: db_room.room_info.games_played,
+                                    Owner: owner ? owner.username : ''
+                                }});
+            on_success(db_room, user_index);
         });
     }
 
     findRoomByInvite(invite_code, callback) {
-        if (typeof invite_code !== 'string' || !/^[a-f0-9]{32}$/.test(invite_code)) {
+        if (typeof invite_code !== 'string' || !INVITE_REGEX.test(invite_code)) {
             callback(null);
             return;
         }
@@ -135,41 +114,21 @@ class Rooms {
                     return;
                 }
 
-                self.checkRoomAccess(db_room, auth_data, function(room_ok, room_update) {
+                self.checkRoomAccess(db_room, auth_data, function(room_ok) {
                     if (!room_ok) {
                         callback(false, 'err', has_invite ? 'Invalid invite link' : 'Wrong room password');
                         return;
                     }
 
-                    const user_index = db_room.room_users.findIndex(x => x.username === auth_data.user_name);
+                    const found_user = db_room.room_users.find(x => x.username === auth_data.user_name);
 
-                    if (user_index > -1) {
-                        const found_user = db_room.room_users[user_index];
-                        self.verifyPassword(auth_data.user_pw, found_user.password, function(pw_ok, needs_rehash) {
-                            if (!pw_ok) {
+                    if (found_user) {
+                        self.verifyPassword(auth_data.user_pw, found_user.password, function(pw_ok) {
+                            if (pw_ok) {
+                                callback({ room_id: db_room._id, token: found_user.token }, 'ok', 'Joining room');
+                            } else {
                                 callback(false, 'err', 'Wrong user password');
-                                return;
                             }
-
-                            const finish = function(update) {
-                                // Upgrade predictable legacy tokens to random ones
-                                var token = found_user.token;
-                                if (typeof token !== 'string' || !TOKEN_REGEX.test(token)) {
-                                    token = self.randomToken();
-                                    update[`room_users.${user_index}.token`] = token;
-                                }
-                                self.applyUpdate(db_room._id, update, room_update, function() {
-                                    callback({ room_id: db_room._id, token: token }, 'ok', 'Joining room');
-                                });
-                            };
-
-                            if (needs_rehash) {
-                                self.hashPassword(auth_data.user_pw, function(err, hashpw) {
-                                    const update = {};
-                                    if (!err) update[`room_users.${user_index}.password`] = hashpw;
-                                    finish(update);
-                                });
-                            } else finish({});
                         });
                     } else {
                         self.hashPassword(auth_data.user_pw, function(err, hashpw) {
@@ -182,15 +141,13 @@ class Rooms {
                                 username: auth_data.user_name, password: hashpw, token: user_token, role: 'player', cur_deck: [], connected: false, stats: { won: 0 }
                             }
 
-                            self.applyUpdate(db_room._id, {}, room_update, function() {
-                                self.db.updateRoom({ _id: db_room._id }, {
-                                        $push: { room_users: user }
-                                    }, function() {
-                                        on_newPlayer(user, db_room);
-                                        callback({ room_id: db_room._id, token: user_token, new_player: true }, 'ok', 'User created. Joining room');
-                                    }
-                                );
-                            });
+                            self.db.updateRoom({ _id: db_room._id }, {
+                                    $push: { room_users: user }
+                                }, function() {
+                                    on_newPlayer(user, db_room);
+                                    callback({ room_id: db_room._id, token: user_token, new_player: true }, 'ok', 'User created. Joining room');
+                                }
+                            );
                         });
                     }
                 });
@@ -239,42 +196,13 @@ class Rooms {
         }
     }
 
-    // Checks the room password or the invite code.
-    // Calls back with (ok, room_update), where room_update migrates a legacy plaintext room password to a hash
+    // Grants access with either the invite code or the room password
     checkRoomAccess(db_room, auth_data, callback) {
         if (typeof auth_data.invite_code === 'string' && auth_data.invite_code.length > 0) {
-            callback(typeof db_room.invite_code === 'string' && this.safeEqual(auth_data.invite_code, db_room.invite_code), null);
-            return;
-        }
-
-        if (typeof db_room.room_password_hash === 'string') {
-            this.verifyPassword(auth_data.room_pw, db_room.room_password_hash, function(ok) { callback(ok, null); });
-        } else if (typeof db_room.room_password === 'string') {
-            // Legacy room with a plaintext password
-            if (!this.safeEqual(auth_data.room_pw, db_room.room_password)) {
-                callback(false, null);
-                return;
-            }
-            this.hashPassword(auth_data.room_pw, function(err, room_hash) {
-                callback(true, err ? null : { $set: { room_password_hash: room_hash }, $unset: { room_password: '' } });
-            });
+            callback(this.safeEqual(auth_data.invite_code, db_room.invite_code));
         } else {
-            callback(false, null);
+            this.verifyPassword(auth_data.room_pw, db_room.room_password_hash, callback);
         }
-    }
-
-    // Applies a $set on user fields merged with an optional room-level migration update
-    applyUpdate(room_id, user_set, room_update, callback) {
-        const update = {};
-        const set = Object.assign({}, user_set, room_update && room_update.$set ? room_update.$set : {});
-        if (Object.keys(set).length > 0) update.$set = set;
-        if (room_update && room_update.$unset) update.$unset = room_update.$unset;
-
-        if (Object.keys(update).length === 0) {
-            callback();
-            return;
-        }
-        this.db.updateRoom({ _id: room_id }, update, function() { callback(); });
     }
 
     hashPassword(password, callback) {
@@ -285,31 +213,21 @@ class Rooms {
         });
     }
 
-    // Calls back with (ok, needs_rehash)
     verifyPassword(password, stored, callback) {
-        const self = this;
-
         if (typeof password !== 'string' || typeof stored !== 'string') {
-            callback(false, false);
+            callback(false);
             return;
         }
 
-        if (stored.startsWith('scrypt$')) {
-            const parts = stored.split('$');
-            if (parts.length !== 3) {
-                callback(false, false);
-                return;
-            }
-            const expected = Buffer.from(parts[2], 'hex');
-            crypto.scrypt(password, Buffer.from(parts[1], 'hex'), expected.length, function(err, key) {
-                callback(!err && key.length === expected.length && crypto.timingSafeEqual(key, expected), false);
-            });
-        } else {
-            // Legacy sha256(password + global salt)
-            const legacy = crypto.createHash('sha256').update(password + this.legacy_salt).digest('hex');
-            const ok = self.safeEqual(legacy, stored);
-            callback(ok, ok);
+        const parts = stored.split('$');
+        if (parts.length !== 3 || parts[0] !== 'scrypt') {
+            callback(false);
+            return;
         }
+        const expected = Buffer.from(parts[2], 'hex');
+        crypto.scrypt(password, Buffer.from(parts[1], 'hex'), expected.length, function(err, key) {
+            callback(!err && key.length === expected.length && crypto.timingSafeEqual(key, expected));
+        });
     }
 
     safeEqual(a, b) {

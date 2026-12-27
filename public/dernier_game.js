@@ -291,7 +291,7 @@ $(document).ready(function() {
     });
 
     $('#icoLink').click(function() {
-        const link = window.location.origin + '/join/' + encodeURIComponent(invite_code || '');
+        const link = window.location.origin + '/join/' + encodeURIComponent(invite_code);
         $('#sharelink_panel').fadeIn();
         $('#txtShareLink').val(link);
         pageLog(link);

@@ -7,7 +7,7 @@ const gameHelper = require('./game.js');
 const Config = require('./config.js');
 const constants = new Config().config;
 const db = new dbHelper(constants.database);
-const rooms = new roomsHelper(db, constants.salt);
+const rooms = new roomsHelper(db);
 const RateLimiter = require('./rate_limiter.js');
 // Max 10 login attempts per minute for each IP address
 const authLimiter = new RateLimiter(10, 60 * 1000);
