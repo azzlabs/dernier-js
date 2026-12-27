@@ -2,6 +2,7 @@ const auth_data = { room: sessionStorage.getItem('room'), token: sessionStorage.
 const socket = io.connect({ transports: ['websocket'] });
 var cur_user_name = null;
 var cur_user_role = null;
+var invite_code = null;
 var turn_timer = null;
 var cur_volume = 0.3;
 socket.on('reconnect_attempt', () => { socket.io.opts.transports = ['polling', 'websocket']; });
@@ -15,6 +16,7 @@ socket.emit('room', auth_data, function(err, data) {
         pageLog('Joined room ' + data.room);
         cur_user_name = data.user_name;
         cur_user_role = data.user_role;
+        invite_code = data.invite_code;
         if (cur_user_role == 'master') {
             $('#btnShuffle').parent().show();
             $('#btnReset').parent().show();
@@ -177,7 +179,7 @@ socket.on('game_trigger', function(data) {
                     });
                 }, 500 * i);
             }
-            showAlert('You drew ' + data.trigger_data + ' cards and skipped a turn!');
+            showAlert('You drew ' + escapeHtml(data.trigger_data) + ' cards and skipped a turn!');
             break;
         case 'stopped':
             pageLog('STOPPED');
@@ -189,22 +191,23 @@ socket.on('game_trigger', function(data) {
             showPanel('#choosecolor_panel');
             break;
         case 'color_chosen':
+            const color = escapeHtml(data.trigger_data);
             pageLog('The color ' + data.trigger_data + ' has been chosen');
-            showAlert('The color <span class="text-' + data.trigger_data + '">' + data.trigger_data + '</span> has been chosen');
+            showAlert('The color <span class="text-' + color + '">' + color + '</span> has been chosen');
             break;
         case 'uno_yelled':
             pageLog(data.trigger_data + ' yelled UNO!');
-            showAlert(data.trigger_data + ': UNO!');
+            showAlert(escapeHtml(data.trigger_data) + ': UNO!');
             break;
         case 'stop_requested':
             pageLog(data.trigger_data + ': stop');
-            showAlert(data.trigger_data + ' yelled STOP!');
+            showAlert(escapeHtml(data.trigger_data) + ' yelled STOP!');
             break;
         case 'winner':
             $('#card_row').addClass('disabled');
             $('#btnDraw').addClass('disabled');
             pageLog(data.trigger_data + ' won the game!');
-            showAlert(data.trigger_data + ': won!');
+            showAlert(escapeHtml(data.trigger_data) + ': won!');
             break;
     }
 });
@@ -288,7 +291,7 @@ $(document).ready(function() {
     });
 
     $('#icoLink').click(function() {
-        const link = window.location.origin + '/join/' + auth_data.room;
+        const link = window.location.origin + '/join/' + encodeURIComponent(invite_code || '');
         $('#sharelink_panel').fadeIn();
         $('#txtShareLink').val(link);
         pageLog(link);
@@ -327,10 +330,17 @@ $(document).ready(function() {
     }
 });
 
+// Messages are always rendered as plain text (they can contain user input)
 function pageLog(string) {
     if ($('#txtMessage').html().split('\n').length > 12)
         $('#txtMessage').html($('#txtMessage').html().replace(/^.*\n/g,""));
-    $('#txtMessage').append(string + "\n");
+    $('#txtMessage').append(document.createTextNode(String(string) + "\n"));
+}
+
+function escapeHtml(value) {
+    return String(value).replace(/[&<>"']/g, function(c) {
+        return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
 }
 
 function genCard(color, type, id, card_class = 'selectable', tooltip = 'Use card') {

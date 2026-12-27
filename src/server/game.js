@@ -8,6 +8,7 @@ class Game {
         const self = this;
 
         this.db.findRoom({ _id: self.db.parseObjectId(room_id) }, function(db_room) {
+            if (!db_room || !db_room.room_users[user_index]) return;
             if (db_room.deck_remaining > 0) {
                 var drawn = db_room.deck_status.splice(Math.floor(Math.random() * db_room.deck_remaining), 1)[0];
                 db_room.deck_status.push(drawn);
@@ -32,6 +33,7 @@ class Game {
         const self = this;
 
         this.db.findRoom({ _id: self.db.parseObjectId(room_id) }, function(db_room) {
+            if (!db_room || !db_room.room_users[user_index]) return;
             if (db_room.deck_history.length > 0) {
                 const withdrawn = db_room.deck_history.pop();
                 var next_drawn = -1;
@@ -54,7 +56,8 @@ class Game {
         const self = this;
 
         this.db.findRoom({ _id: self.db.parseObjectId(room_id) }, function(db_room) { 
-            const found_card = db_room.room_users[user_index].cur_deck.find(x => x == card_id);
+            if (!db_room || !db_room.room_users[user_index]) return;
+            const found_card = db_room.room_users[user_index].cur_deck.find(x => x === card_id);
 
             if (found_card !== undefined) {
                 var triggers = [];
@@ -105,6 +108,7 @@ class Game {
         const self = this;
 
         this.db.findRoom({ _id: this.db.parseObjectId(room_id) }, function(old_room) {
+            if (!old_room || !old_room.room_users || old_room.room_users.length == 0) return;
             var deck = [];
             var deck_len = self.cards.length;
             for (var i = 0; i < self.cards.length; i++) deck[i] = i;
@@ -151,6 +155,7 @@ class Game {
         const self = this;
 
         this.db.findRoom({ _id: self.db.parseObjectId(room_id) }, function(db_room) { 
+            if (!db_room || !db_room.room_users[user_index]) return;
             if (db_room.room_users[user_index].role != 'master') return;
 
             var new_deck = [];
@@ -175,6 +180,7 @@ class Game {
     advancePlayer(room_id, user_index, callback) {
         const self = this;
         this.db.findRoom({ _id: self.db.parseObjectId(room_id) }, function(db_room) { 
+            if (!db_room || !db_room.room_users[user_index]) return;
             if (db_room.room_users[user_index].role != 'master' && db_room.room_info.cur_player.pos != user_index) return;
 
             const next_player = self.getNextPlayer(db_room);
@@ -187,6 +193,7 @@ class Game {
     stopRequest(room_id, user_index, callback) {
         const self = this;
         this.db.findRoom({ _id: self.db.parseObjectId(room_id) }, function(db_room) { 
+            if (!db_room || !db_room.room_users[user_index]) return;
             self.db.updateRoom({ _id: self.db.parseObjectId(room_id) }, 
                 { $set: { 'room_info.cur_player': { pos: user_index, name: db_room.room_users[user_index].username } } }, callback
             );

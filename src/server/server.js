@@ -8,6 +8,10 @@ const Config = require('./config.js');
 const constants = new Config().config;
 const db = new dbHelper(constants.database);
 const rooms = new roomsHelper(db, constants.salt);
+const RateLimiter = require('./rate_limiter.js');
+// Max 10 login attempts per minute for each IP address
+const authLimiter = new RateLimiter(10, 60 * 1000);
+const VALID_COLORS = ['red', 'blue', 'yellow', 'green'];
 const game = new gameHelper(db);
 const md = new MDParser();
 
@@ -23,7 +27,8 @@ const server = app.listen(port);
 console.log(`Server listening on port ${port}`);
 
 // Setup socket.io
-const io = socketio(server);
+// Limit the size of incoming socket payloads (default is 100MB)
+const io = socketio(server, { maxHttpBufferSize: 1e5 });
 
 app.set('view engine', 'ejs');
 app.set('views', __dirname + '/views');
@@ -31,11 +36,12 @@ app.set('views', __dirname + '/views');
 app.get('/', function(req, res) {
   res.render('template/main_template', { viewname: 'index', options: false, viewport: true });
 });
-app.get('/join/:room_id', function(req, res) {
-  db.findRoom({ _id: db.parseObjectId(req.params.room_id) }, function(db_room) {
+app.get('/join/:invite_code', function(req, res) {
+  rooms.findRoomByInvite(req.params.invite_code, function(db_room) {
     var options_return = { room_ok: false };
     if (db_room) {
-      options_return = { room_ok: true, user: db_room.room_name, pw: db_room.room_password };
+      // The invite code replaces the room password: the password itself is never sent to the client
+      options_return = { room_ok: true, user: db_room.room_name, invite: db_room.invite_code };
     }
     res.render('template/main_template', { viewname: 'index', options: options_return, viewport: true });
   });
@@ -59,7 +65,8 @@ app.get('/:mdfile', function(req, res) {
 
   fs.readFile(pages[req.params.mdfile].options, function(err, buf) {
     if (err) {
-      pages[req.params.mdfile].options = md.parse(err.toString());
+      console.log('Cannot read page:', err.toString());
+      pages[req.params.mdfile].options = md.parse('# Page not available');
       res.render('template/main_template', pages[req.params.mdfile]);
     } else {
       pages[req.params.mdfile].options = md.parse(buf.toString());
@@ -75,17 +82,41 @@ io.sockets.on('connection', function(socket) {
     var user_index = -1;
 
     console.log('A user connected');
+
+    // Registers a socket event handler that never crashes the server on malformed input
+    // and always receives a callable callback
+    function on(event, handler) {
+      socket.on(event, function(data, callback) {
+        try {
+          handler(data, typeof callback === 'function' ? callback : function() {});
+        } catch (e) {
+          console.log(`Error handling event "${event}":`, e);
+        }
+      });
+    }
+
+    function clientAddress() {
+      if (process.env.TRUST_PROXY) {
+        const forwarded = socket.handshake.headers['x-forwarded-for'];
+        if (typeof forwarded === 'string' && forwarded.length > 0) return forwarded.split(',')[0].trim();
+      }
+      return socket.handshake.address;
+    }
     
-    socket.on('room', function(client_data, callback) {
-      rooms.roomSetup(client_data, callback, function(room) {
+    on('room', function(client_data, callback) {
+      rooms.roomSetup(client_data, callback, function(room, index) {
         socket.join(room._id);
-        room_data = rooms.room_data;
-        user_index = rooms.user_index;
+        room_data = room;
+        user_index = index;
         io.sockets.in(room._id).emit('message_in', room_data.room_users[user_index].username + ' joined the room');
       });
     });
 
-    socket.on('check_auth', function(auth_data, callback) {
+    on('check_auth', function(auth_data, callback) {
+      if (!authLimiter.hit(clientAddress())) {
+        callback(false, 'err', 'Too many attempts, please wait a minute and try again');
+        return;
+      }
       rooms.firstAuth(auth_data, callback, function(new_room) {
         // Reset room on room creation
         game.resetBoard(new_room.insertedId, function() { console.log('Room created: ' + new_room.insertedId); });
@@ -96,19 +127,15 @@ io.sockets.on('connection', function(socket) {
       });
     });
 
-    socket.on('message_out', function(msg) {
+    on('message_out', function(msg) {
       if (!canExec()) return;
+      // The sender is the user authenticated on this socket, not whatever the client claims in msg.auth
+      if (!msg || typeof msg.msg !== 'string' || msg.msg.length == 0 || msg.msg.length > 50) return;
 
-      db.findRoom({ _id: db.parseObjectId(msg.auth.room), 'room_users.token': msg.auth.token }, function(db_room) {
-        if (db_room) {
-          const user = db_room.room_users.find(x => x.token == msg.auth.token);
-          if (msg.msg.length > 0 && msg.msg.length < 51)
-            io.sockets.in(msg.auth.room).emit('message_in', user.username + ': ' + msg.msg);
-        }
-      });
+      io.sockets.in(room_data._id).emit('message_in', room_data.room_users[user_index].username + ': ' + msg.msg);
     });
 
-    socket.on('reset_board', function(data) {
+    on('reset_board', function(data) {
       if (!canExec()) return;
 
       if (room_data.room_users[user_index].role != 'master') return;
@@ -132,10 +159,14 @@ io.sockets.on('connection', function(socket) {
       });
     });
 
-    socket.on('use_card', function(data, callback) {
+    on('use_card', function(data, callback) {
       if (!canExec()) return;
 
-      game.useCard(room_data._id, user_index, data.used_card_id, function(card_id, used_card, triggers) {
+      if (!data) return;
+      const card_id = parseInt(data.used_card_id, 10);
+      if (!Number.isInteger(card_id) || card_id < 0 || card_id >= game.cards.length) return;
+
+      game.useCard(room_data._id, user_index, card_id, function(card_id, used_card, triggers) {
         db.findRoom({ _id: db.parseObjectId(room_data._id) }, function(db_room) {
           io.sockets.in(room_data._id).emit('board_update', { event: 'card_used', 
                                                                 withdrawn: false,
@@ -163,7 +194,7 @@ io.sockets.on('connection', function(socket) {
       });
     });
 
-    socket.on('draw_card', function(data, callback) {
+    on('draw_card', function(data, callback) {
       if (!canExec()) return;
       
       game.drawCard(room_data._id, user_index, function(drawn, drawn_card) {
@@ -194,14 +225,15 @@ io.sockets.on('connection', function(socket) {
       });
     });
 
-    socket.on('choose_color', function(data, callback) {
+    on('choose_color', function(data, callback) {
       if (!canExec()) return;
+      if (!data || VALID_COLORS.indexOf(data.color) === -1) return;
       
       io.sockets.in(room_data._id).emit('game_trigger', { trigger_name: 'color_chosen', trigger_all: true, trigger_data: data.color });
       callback();
     });
 
-    socket.on('shuffle_cards', function(data, callback) {
+    on('shuffle_cards', function(data, callback) {
       if (!canExec()) return;
       
       game.reShuffleCards(room_data._id, user_index, function() {
@@ -221,7 +253,7 @@ io.sockets.on('connection', function(socket) {
         });
     });
 
-    socket.on('request_deck', function(data, callback) {
+    on('request_deck', function(data, callback) {
       if (!canExec(false)) return;
       
       db.findRoom({ _id: db.parseObjectId(room_data._id) }, function(db_room) {
@@ -233,7 +265,7 @@ io.sockets.on('connection', function(socket) {
       });
     });
     
-    socket.on('request_stop', function(data) {
+    on('request_stop', function(data) {
       if (!canExec()) return;
       
       game.stopRequest(room_data._id, user_index, function() {
@@ -244,13 +276,13 @@ io.sockets.on('connection', function(socket) {
       });
     });
     
-    socket.on('yell_uno', function(data) {
+    on('yell_uno', function(data) {
       if (!canExec()) return;
       
       io.sockets.in(room_data._id).emit('game_trigger', { trigger_name: 'uno_yelled', trigger_all: true, trigger_data: room_data.room_users[user_index].username });
     });
 
-    socket.on('withdraw_card', function(data, callback) {
+    on('withdraw_card', function(data, callback) {
       if (!canExec()) return;
       
       game.withdrawCard(room_data._id, user_index, function(wdrawn_id, wdrawn_card, next_wdrawn = false, username = false) {
@@ -273,7 +305,7 @@ io.sockets.on('connection', function(socket) {
       });
     });
     
-    socket.on('skip_turn', function(data) {
+    on('skip_turn', function(data) {
       if (!canExec()) return;
       
       game.advancePlayer(room_data._id, user_index, function() {
