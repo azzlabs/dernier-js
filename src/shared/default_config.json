@@ -1,7 +1,6 @@
 {
     "database": {
-      "url": "mongodb://localhost:27017/",
-      "db_name": "dernier-js"
+      "path": "data/dernier.sqlite"
     },
     "port": 3000
 }

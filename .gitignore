@@ -59,6 +59,9 @@ typings/
 # Yarn Integrity file
 .yarn-integrity
 
+# SQLite database
+data/
+
 # dotenv environment variables file
 .env
 .env.test
